@@ -14,6 +14,24 @@ admin.site.index_title = "Panoul magazinului"  # titlul din pagina principală a
 admin.site.site_url = reverse_lazy("index")  # butonul "Vezi site-ul" duce la /magazin/
 
 
+class AdminCuMesajeDinModel(admin.ModelAdmin):
+    """Afișează în formularul adminului mesajele de eroare scrise în model (error_messages).
+
+    Adminul validează întâi formularul, cu mesajele implicite ale lui Django, și ajunge la
+    validarea modelului doar dacă formularul e corect. Fără copierea de aici, un URL greșit
+    ar afișa „Introduceți un URL valid.”, nu mesajul nostru. Mesajele de unicitate merg și
+    fără ea, pentru că unicitatea o verifică doar modelul.
+    """
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        camp_formular = super().formfield_for_dbfield(db_field, request, **kwargs)
+        # _error_messages = doar mesajele scrise de noi în model, fără cele implicite
+        mesaje_proprii = getattr(db_field, "_error_messages", None)
+        if camp_formular is not None and mesaje_proprii:
+            camp_formular.error_messages.update(mesaje_proprii)
+        return camp_formular
+
+
 @admin.register(Categorie)
 class CategorieAdmin(admin.ModelAdmin):
     list_display = ("nume", "culoare_si_sigla", "unitate_capacitate")
@@ -32,7 +50,7 @@ class CategorieAdmin(admin.ModelAdmin):
 
 
 @admin.register(Brand)
-class BrandAdmin(admin.ModelAdmin):
+class BrandAdmin(AdminCuMesajeDinModel):
     list_display = ("nume", "tara_origine", "an_infiintare", "site_oficial")
     search_fields = ("nume", "tara_origine")
     search_help_text = "Caută după numele brandului sau după țara de origine."
@@ -61,7 +79,7 @@ class DocumentProdusInline(admin.TabularInline):
 
 
 @admin.register(Produs)
-class ProdusAdmin(admin.ModelAdmin):
+class ProdusAdmin(AdminCuMesajeDinModel):
     # Coloanele sunt în altă ordine decât câmpurile din model. tara_brand e un câmp al
     # brandului, adică al entității legate prin relația one-to-many.
     list_display = (
@@ -82,12 +100,14 @@ class ProdusAdmin(admin.ModelAdmin):
     list_select_related = ("categorie", "brand")  # un singur JOIN, nu câte o interogare pe rând
     filter_horizontal = ("servicii",)
     inlines = [DocumentProdusInline]
+    # auto_now_add face câmpul needitabil, deci adminul nu l-ar afișa; așa apare, doar de citit
+    readonly_fields = ("data_adaugare",)
     actions = ["exporta_csv", "exporta_json", "marcheaza_epuizat"]
 
     # Formularul are trei secțiuni. Ultima se poate închide și are doar câmpuri opționale.
     fieldsets = (
         ("Date generale", {
-            "fields": ("nume", "cod_model", ("categorie", "brand"), ("pret", "stoc")),
+            "fields": ("nume", "cod_model", ("categorie", "brand"), ("pret", "stoc"), "data_adaugare"),
         }),
         ("Specificații", {
             "fields": (

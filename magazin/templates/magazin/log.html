@@ -2,7 +2,7 @@
 
 {% block titlu %}Log accesări{% endblock %}
 
-{% block continut %}
+{% block continut %}<div class="pagina-cu-scurtaturi"><div>
 <h1>Log accesări</h1>
 
 {% for eroare in erori %}
@@ -66,4 +66,47 @@
     {# pluralize:"u,i" dă "1 parametru", dar "0 parametri" sau "2 parametri" #}
     <p>Pagina a primit {{ nume_parametri|length }} parametr{{ nume_parametri|length|pluralize:"u,i" }}{% if nume_parametri %}: {{ nume_parametri|join:", " }}{% endif %}.</p>
 </section>
+
+</div>
+{# Scurtături spre fiecare funcție a paginii, pentru prezentare. Stau în dreapta (nav.css, .scurtaturi). #}
+{% url 'log' as log %}
+<aside class="scurtaturi" aria-label="Exemple pentru pagina /log">
+    <h2>Încearcă</h2>
+    <h3>Toate accesările</h3>
+    <ul>
+        <li><a href="{{ log }}">fără parametri</a></li>
+    </ul>
+    <h3>ultimele</h3>
+    <ul>
+        <li><a href="{{ log }}?ultimele=3"><code>ultimele=3</code></a></li>
+        <li><a href="{{ log }}?ultimele=999"><code>ultimele=999</code></a> mai multe decât există</li>
+        <li><a href="{{ log }}?ultimele=abc"><code>ultimele=abc</code></a> nu e număr</li>
+    </ul>
+    <h3>accesari</h3>
+    <ul>
+        <li><a href="{{ log }}?accesari=nr"><code>accesari=nr</code></a></li>
+        <li><a href="{{ log }}?accesari=detalii"><code>accesari=detalii</code></a></li>
+    </ul>
+    <h3>iduri și dubluri</h3>
+    <ul>
+        <li><a href="{{ log }}?iduri=2,3&amp;iduri=5&amp;iduri=4,2,1"><code>iduri=2,3&amp;iduri=5&amp;iduri=4,2,1</code></a></li>
+        <li><a href="{{ log }}?iduri=2,3&amp;iduri=5&amp;iduri=4,2,1&amp;dubluri=true">la fel, cu <code>dubluri=true</code></a></li>
+        <li><a href="{{ log }}?iduri=2,abc,9999"><code>iduri=2,abc,9999</code></a> id greșit și inexistent</li>
+    </ul>
+    <h3>tabel</h3>
+    <ul>
+        <li><a href="{{ log }}?tabel=tot"><code>tabel=tot</code></a></li>
+        <li><a href="{{ log }}?tabel=id,url"><code>tabel=id,url</code></a></li>
+        <li><a href="{{ log }}?tabel=id,culoare"><code>tabel=id,culoare</code></a> proprietate greșită</li>
+    </ul>
+    <h3>Combinate</h3>
+    <ul>
+        <li><a href="{{ log }}?ultimele=5&amp;tabel=id,url&amp;accesari=nr"><code>ultimele=5&amp;tabel=id,url&amp;accesari=nr</code></a></li>
+    </ul>
+    <h3>O singură accesare</h3>
+    <ul>
+        <li><a href="{% url 'accesare' 1 %}"><code>/accesare1</code></a> cu <code>re_path</code></li>
+    </ul>
+</aside>
+</div>
 {% endblock %}

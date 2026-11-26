@@ -1,0 +1,15 @@
+"""Taskurile programate pentru prezenta ale aplicației (cursul 9). Le pornește ruleaza_taskuri.py."""
+import schedule
+import time
+import django
+import os
+
+# se incarca setarile proiectului (cursul 9, slide-ul 10)
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'electrocasnice.settings')
+django.setup()
+
+from django.utils import timezone
+
+
+def salut():
+    print(f"Buna ziua ({timezone.localtime():%H:%M:%S})", flush=True)

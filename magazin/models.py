@@ -72,7 +72,11 @@ class Brand(models.Model):
         error_messages={"unique": "Brandul există deja."},
     )
     tara_origine = models.CharField("țara de origine", max_length=50, null=True, blank=True)
-    site_oficial = models.URLField(null=True, blank=True)
+    site_oficial = models.URLField(
+        null=True,
+        blank=True,
+        error_messages={"invalid": "Adresa trebuie să fie un link complet, de exemplu https://www.bosch.ro."},
+    )
     an_infiintare = models.PositiveSmallIntegerField("anul înființării", null=True, blank=True)
 
     class Meta:
@@ -147,7 +151,10 @@ class Produs(models.Model):
         GRI = "gri", "gri"
         BEJ = "bej", "bej"
 
-    nume = models.CharField(max_length=100)
+    nume = models.CharField(
+        max_length=100,
+        error_messages={"max_length": "Numele produsului are cel mult 100 de caractere (acum are %(show_value)d)."},
+    )
     cod_model = models.CharField(
         "cod model",
         max_length=30,
@@ -158,7 +165,15 @@ class Produs(models.Model):
     # PROTECT: nu poți șterge o categorie sau un brand care mai are produse
     categorie = models.ForeignKey(Categorie, on_delete=models.PROTECT, related_name="produse")
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, related_name="produse")
-    pret = models.DecimalField("preț (lei)", max_digits=8, decimal_places=2)
+    pret = models.DecimalField(
+        "preț (lei)",
+        max_digits=8,
+        decimal_places=2,
+        error_messages={
+            "max_whole_digits": "Prețul are cel mult 6 cifre înainte de virgulă (maxim 999999,99 lei).",
+            "max_decimal_places": "Prețul are cel mult 2 zecimale (bani).",
+        },
+    )
     clasa_energetica = models.CharField(
         "clasa energetică",
         max_length=1,
@@ -180,6 +195,7 @@ class Produs(models.Model):
     garantie_luni = models.PositiveSmallIntegerField("garanție (luni)", default=24)
     stoc = models.PositiveIntegerField(
         default=0,
+        error_messages={"min_value": "Stocul nu poate fi negativ."},
         help_text="Bucăți disponibile. Sub STOC_MIN din settings.py produsul apare cu stoc limitat.",
     )
     # Atributul cu valori multiple din diagramă. ArrayField există doar în PostgreSQL.

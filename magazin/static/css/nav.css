@@ -1,23 +1,49 @@
-/* Culorile site-ului, folosite mai jos cu var(...) */
+/* Culorile și fonturile site-ului. Restul fișierelor le folosesc doar prin var(...). */
 :root {
+    /* albastrul magazinului și nuanțele lui */
     --albastru: #1f5f8b;
-    --albastru-inchis: #17405e;
-    --gri-deschis: #f2f5f8;
-    --gri: #d5dde5;
-    --text: #1d2730;
-    --rosu: #b3261e;
+    --albastru-inchis: #153e5c;
+    --albastru-deschis: #e6eef5;
+    /* hârtia paginii, suprafețele și liniile, ușor nuanțate spre albastru */
+    --hartie: #f6f8fa;
+    --suprafata: #fdfefe;
+    --linie: #d3dce4;
+    --text: #1b2530;
+    --text-slab: #4f5d6b;
+    --pe-albastru: #f4f8fb;
+    --rosu: #a8231b;
+    --verde: #17745a;
+    --umbra: rgb(16 37 56 / 0.18);
+    --focus: #f2b632;
+    /* titlurile cu serif, textul cu fontul sistemului; amândouă există pe Windows, fără descărcări */
+    --font-titlu: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --font-text: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --raza: 6px;
 }
 
 * {
     box-sizing: border-box;
 }
 
+/* nimic nu are voie să lățească pagina peste ecran (fără bară de derulare orizontală) */
+html,
+body {
+    overflow-x: clip;
+}
+
 body {
     margin: 0;
-    font-family: "Segoe UI", Arial, sans-serif;
-    line-height: 1.5;
+    font-family: var(--font-text);
+    font-size: 1rem;
+    line-height: 1.55;
     color: var(--text);
-    background: #fff;
+    background: var(--hartie);
+}
+
+/* conturul de focus de la tastatură, pe orice link sau buton */
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
 /* ---------- Header ---------- */
@@ -28,7 +54,7 @@ header {
     align-items: center;
     gap: 1rem;
     padding: 0.5rem 1rem;
-    color: #fff;
+    color: var(--pe-albastru);
     /* imagine de fundal repetată peste culoarea albastră */
     background: var(--albastru) url("../imagini/fundal.svg") repeat;
 }
@@ -37,9 +63,11 @@ header {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 1.25rem;
-    font-weight: bold;
-    color: #fff;
+    margin-right: auto;
+    font-family: var(--font-titlu);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--pe-albastru);
     text-decoration: none;
 }
 
@@ -65,8 +93,9 @@ header {
 .meniu a {
     display: block;
     padding: 0.6rem 0.9rem;
-    color: #fff;
+    color: var(--pe-albastru);
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .meniu a:hover,
@@ -82,7 +111,7 @@ header {
     z-index: 10;
     min-width: 12rem;
     background: var(--albastru-inchis);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 6px 14px var(--umbra);
 }
 
 /* submeniul apare la trecerea mouse-ului sau când un link din el are focus (tastatura) */
@@ -99,18 +128,42 @@ header {
 /* ---------- Conținut ---------- */
 
 main {
-    max-width: 60rem;
+    max-width: 64rem;
     margin: 0 auto;
-    padding: 1rem;
+    padding: 1.5rem 1rem 3rem;
 }
 
 h1,
 h2 {
+    font-family: var(--font-titlu);
+    font-weight: 600;
+    line-height: 1.15;
     color: var(--albastru-inchis);
+    overflow-wrap: break-word;
+    min-width: 0;
+}
+
+h1 {
+    font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem);
+    margin: 0.5rem 0 1rem;
+}
+
+/* mai mult spațiu deasupra titlului decât sub el, ca să se lipească de ce urmează */
+h2 {
+    font-size: 1.5rem;
+    margin: 1.75rem 0 0.6rem;
+}
+
+a {
+    color: var(--albastru);
 }
 
 section {
-    margin-bottom: 2rem;
+    margin-bottom: 2.5rem;
+}
+
+section > p {
+    max-width: 65ch;
 }
 
 .ilustratie {
@@ -118,38 +171,39 @@ section {
     max-width: 100%;
     height: auto;
     margin: 1rem 0;
-    border-radius: 8px;
+    border-radius: var(--raza);
 }
 
 .categorii {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
     gap: 0.75rem;
     padding: 0;
     list-style: none;
 }
 
 .categorii li {
-    padding: 0.75rem;
-    border: 1px solid var(--gri);
-    border-left: 4px solid var(--albastru);
-    border-radius: 6px;
-    background: var(--gri-deschis);
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--raza);
+    background: var(--suprafata);
 }
 
 table {
     border-collapse: collapse;
+    background: var(--suprafata);
 }
 
 th,
 td {
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--gri);
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--linie);
     text-align: left;
 }
 
 th {
-    background: var(--gri-deschis);
+    font-weight: 600;
+    background: var(--albastru-deschis);
 }
 
 /* tabelul din /log poate fi lat; pe ecrane mici se derulează orizontal */
@@ -160,11 +214,11 @@ th {
 
 .eroare {
     color: var(--rosu);
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .detalii dt {
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .detalii dd {
@@ -174,12 +228,16 @@ th {
 /* ---------- Footer ---------- */
 
 footer {
-    padding: 1rem;
+    padding: 1.5rem 1rem;
     font-size: 0.9rem;
     text-align: center;
-    color: #4a5866;
-    background: var(--gri-deschis);
-    border-top: 1px solid var(--gri);
+    color: var(--text-slab);
+    background: var(--suprafata);
+    border-top: 1px solid var(--linie);
+}
+
+footer p {
+    margin: 0.35rem 0;
 }
 
 /* ---------- Ecrane mici (telefon) ---------- */
@@ -205,5 +263,63 @@ footer {
 
     .submeniu a {
         padding-left: 2rem;
+    }
+}
+
+/* ---------- Scurtăturile din dreapta paginii /log ---------- */
+
+/* Conținutul paginii în stânga, scurtăturile în dreapta (log.html, div-ul .pagina-cu-scurtaturi) */
+.pagina-cu-scurtaturi {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    column-gap: 2rem;
+    align-items: start;
+}
+
+.scurtaturi {
+    position: sticky;
+    top: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--raza);
+    background: var(--suprafata);
+    font-size: 0.9rem;
+}
+
+.scurtaturi h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+}
+
+.scurtaturi h3 {
+    margin: 0.9rem 0 0.25rem;
+    font-size: 0.95rem;
+    color: var(--albastru-inchis);
+}
+
+.scurtaturi ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.scurtaturi li {
+    margin: 0.2rem 0;
+    color: var(--text-slab);
+}
+
+/* adresele lungi se rup pe mai multe rânduri în loc să iasă din chenar */
+.scurtaturi code {
+    overflow-wrap: anywhere;
+}
+
+/* pe ecrane înguste, scurtăturile coboară sub conținut */
+@media (max-width: 900px) {
+    .pagina-cu-scurtaturi {
+        display: block;
+    }
+
+    .scurtaturi {
+        position: static;
+        margin-top: 2rem;
     }
 }

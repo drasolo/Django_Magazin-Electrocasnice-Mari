@@ -1,0 +1,53 @@
+{% extends "admin/index.html" %}
+{% load admin_actiuni %}
+{# Pagina principală a adminului, plus o listă cu toate acțiunile posibile, pe categorii. #}
+{# app_list vine de la Django: aplicațiile și modelele pe care utilizatorul are voie să le vadă. #}
+
+{# Rescriem blocul content al adminului ca lista noastră să stea în aceeași coloană (#content-main) #}
+{# cu tabelele modelelor; în afara ei s-ar întinde pe sub coloană și ar împinge „Acțiuni recente” în jos. #}
+{% block content %}
+<div id="content-main" class="app-list">
+{% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+<div class="module" id="toate-actiunile">
+    <h2>Toate acțiunile</h2>
+    <div class="toate-actiunile-continut">
+        {% for app in app_list %}
+        <section>
+            <h3>{{ app.name }}</h3>
+            {% for model in app.models %}
+            <h4>{{ model.name }}</h4>
+            <ul>
+                {% if model.admin_url %}<li><a href="{{ model.admin_url }}">Vezi lista</a></li>{% endif %}
+                {% if model.add_url %}<li><a href="{{ model.add_url }}">Adaugă</a></li>{% endif %}
+                {% actiuni_model model as actiuni %}
+                {% for actiune in actiuni %}
+                {# Acțiunile lucrează pe rândurile bifate, deci duc la listă #}
+                <li><a href="{{ model.admin_url }}">{{ actiune }}</a> <span class="ajutor">(bifezi rândurile în listă)</span></li>
+                {% endfor %}
+            </ul>
+            {% endfor %}
+        </section>
+        {% endfor %}
+        <section>
+            <h3>Site și cont</h3>
+            <ul>
+                <li><a href="{% url 'index' %}">Pagina principală a magazinului</a></li>
+                <li><a href="{% url 'produse' %}">Toate produsele</a></li>
+                <li><a href="{% url 'info' %}">Informații despre server</a></li>
+                <li><a href="{% url 'log' %}">Log accesări</a></li>
+                <li><a href="{% url 'admin:password_change' %}">Schimbă parola</a></li>
+            </ul>
+        </section>
+    </div>
+</div>
+<style>
+    #toate-actiunile { margin-top: 1.5rem; }
+    .toate-actiunile-continut { padding: 0.5rem 1rem 1rem; }
+    .toate-actiunile-continut h3 { margin: 1rem 0 0.4rem; font-size: 1rem; color: var(--primary); }
+    .toate-actiunile-continut h4 { margin: 0.6rem 0 0.2rem; font-size: 0.9rem; }
+    .toate-actiunile-continut ul { margin: 0 0 0 1rem; padding: 0; }
+    .toate-actiunile-continut li { list-style: disc; margin: 0.15rem 0; }
+    .toate-actiunile-continut .ajutor { color: var(--body-quiet-color); font-size: 0.85em; }
+</style>
+</div>
+{% endblock %}

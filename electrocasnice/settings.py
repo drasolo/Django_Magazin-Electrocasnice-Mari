@@ -182,3 +182,28 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+
+# Utilizatori (laboratorul 6, Cursul 6 slide 36)
+
+# Modelul propriu de utilizator, în locul lui User din Django
+AUTH_USER_MODEL = "magazin.Utilizator"
+# Unde trimite Django un vizitator nelogat care cere o pagină doar pentru utilizatori
+LOGIN_URL = "login"
+
+
+# Mesaje (laboratorul 5, Cursul 5 slide 4)
+
+from django.contrib.messages import constants as message_constants  # noqa: E402
+
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+# Clasa CSS a fiecărui nivel de mesaj (stilurile sunt în nav.css, .mesaj.<tag>)
+MESSAGE_TAGS = {
+    message_constants.DEBUG: "debug",
+    message_constants.INFO: "info",
+    message_constants.SUCCESS: "success",
+    message_constants.WARNING: "warning",
+    message_constants.ERROR: "error",
+}
+# Implicit, mesajele debug nu se afișează. Coborâm pragul, ca să se vadă toate cele 5 tipuri.
+MESSAGE_LEVEL = message_constants.DEBUG

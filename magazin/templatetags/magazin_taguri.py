@@ -29,3 +29,15 @@ def scoate_tag(context, tag):
     """Linkul de pe butonul cu "x": tagul iese din filtrare."""
     request = context["request"]
     return adresa_cu_taguri(request, [t for t in request.GET.getlist("tag") if t != tag])
+
+
+@register.inclusion_tag("magazin/campuri_ascunse.html", takes_context=True)
+def campuri_ascunse(context, *exceptii):
+    """Parametrii din URL ca <input type="hidden">, mai puțin cei din exceptii.
+
+    Un formular GET trimite doar câmpurile lui; cu acestea, filtrele, sortarea și tagurile
+    puse deja nu se pierd când trimiți alt formular din pagină (laboratorul 5).
+    """
+    request = context["request"]
+    perechi = [(cheie, valoare) for cheie, valori in request.GET.lists() if cheie not in exceptii for valoare in valori]
+    return {"perechi": perechi}

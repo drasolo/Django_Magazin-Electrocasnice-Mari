@@ -18,3 +18,12 @@ docs/date_admin.md
 # Tutorialul de studiu (local)
 studiu/
 tutorial.bat
+
+# Copii complete ale bazei, făcute înainte de resetări (conțin și conturile)
+date/*.dump
+
+# Backup-ul contine si conturile utilizatorilor (hash-urile parolelor)
+date/backup.sql
+
+# Mesajele de contact primite (date personale)
+magazin/Mesaje_nerezolvate/

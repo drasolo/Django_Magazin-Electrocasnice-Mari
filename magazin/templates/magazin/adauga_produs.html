@@ -1,0 +1,23 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Adaugă produs{% endblock %}
+
+{% block continut %}
+<h1>Adaugă un produs</h1>
+
+<form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+    <div class="camp">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="butoane">
+        <button type="submit">Adaugă produsul</button>
+    </div>
+</form>
+{% endblock %}

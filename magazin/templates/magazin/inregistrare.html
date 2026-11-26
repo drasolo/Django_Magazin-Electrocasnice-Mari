@@ -1,0 +1,14 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Înregistrare{% endblock %}
+
+{% block continut %}
+<h1>Înregistrare</h1>
+<p>Câmpurile marcate cu * sunt obligatorii. Strada, codul poștal și ocupația sunt opționale (profilul).</p>
+<form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {% include "magazin/campuri_formular.html" %}
+    <div class="butoane"><button type="submit">Creează contul</button></div>
+</form>
+<p>Aveți deja cont? <a href="{% url 'login' %}">Autentificați-vă</a>.</p>
+{% endblock %}

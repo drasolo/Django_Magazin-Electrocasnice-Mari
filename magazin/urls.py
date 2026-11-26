@@ -13,10 +13,21 @@ urlpatterns = [
     path("produse", views.produse, name="produse"),
     # /produse/7 e pagina unui produs; Produs.get_absolute_url() construiește adresa asta
     path("produse/<int:id>", views.produs, name="produs"),
+    # formularul ModelForm de adăugare a unui produs (laboratorul 5)
+    path("produse/adauga", views.adauga_produs, name="adauga_produs"),
     # /categorii/Frigidere: numele unic al categoriei, cu spații și diacritice codate în URL
     path("categorii/<str:nume>", views.categorie, name="categorie"),
     path("servicii", views.servicii, name="servicii"),
     path("promotii", views.promotii, name="promotii"),
     path("contact", views.contact, name="contact"),
     path("cos_virtual", views.cos_virtual, name="cos_virtual"),
+    # /mesaje?departament=Service&an=2026&luna=11: mesajele de contact salvate (laboratorul 5)
+    path("mesaje", views.mesaje, name="mesaje"),
+    # contul utilizatorului (laboratorul 6)
+    path("inregistrare", views.inregistrare, name="inregistrare"),
+    path("login", views.login_view, name="login"),
+    path("logout", views.logout_view, name="logout"),
+    path("profil", views.profil, name="profil"),
+    path("profil/parola", views.schimba_parola, name="schimba_parola"),
+    path("profil/editeaza", views.editeaza_profil, name="editeaza_profil"),
 ]

@@ -1,0 +1,41 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Mesaje primite{% endblock %}
+
+{% block continut %}
+<h1>Mesaje primite</h1>
+
+<form class="formular formular-rand" method="get">
+    <label>Departament
+        <select name="departament">
+            {% for d in departamente %}
+            <option{% if d.nume == nume_dep %} selected{% endif %}>{{ d.nume }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>An <input type="number" name="an" value="{{ an }}" min="2000"></label>
+    <label>Lună <input type="number" name="luna" value="{{ luna }}" min="1" max="12"></label>
+    <label>Zi <input type="number" name="zi" value="{{ zi }}" min="1" max="31"></label>
+    <button type="submit">Arată</button>
+</form>
+
+{% for eroare in erori %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+
+{% if nume_dep and not erori %}
+<p>{{ lista|length }} mesaj{{ lista|length|pluralize:",e" }} pentru {{ nume_dep }}.</p>
+{% for m in lista %}
+{# chenar roșu pentru mesajele urgente; altă culoare și alt icon pentru fiecare tip (nav.css) #}
+<article class="mesaj-primit tip-{{ m.date.tip_mesaj|slugify }}{% if m.date.urgent %} urgent{% endif %}">
+    <h2><i class="fa-solid fa-envelope" aria-hidden="true"></i> {{ m.date.subiect }}{% if m.date.urgent %} <span class="eticheta-urgent">urgent</span>{% endif %}</h2>
+    <p class="fisier-mesaj">{{ m.fisier }}</p>
+    {# Afișare generică: toate proprietățile din JSON, oricare ar fi ele #}
+    <dl class="detalii">
+        {% for cheie, valoare in m.date.items %}
+        <dt>{{ cheie }}</dt>
+        <dd>{% if cheie == "mesaj" %}{{ valoare|safe }}{% else %}{{ valoare|default:"—" }}{% endif %}</dd>
+        {% endfor %}
+    </dl>
+</article>
+{% endfor %}
+{% endif %}
+{% endblock %}

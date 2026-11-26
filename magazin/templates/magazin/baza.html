@@ -33,6 +33,7 @@
                     <a href="{% url 'produse' %}">Produse</a>
                     <ul class="submeniu">
                         <li><a href="{% url 'produse' %}">Toate produsele</a></li>
+                        <li><a href="{% url 'adauga_produs' %}">Adaugă produs</a></li>
                         <li><a href="{% url 'promotii' %}">Promoții</a></li>
                         <li><a href="{% url 'servicii' %}">Servicii</a></li>
                     </ul>
@@ -61,6 +62,23 @@
                 </li>
                 <li><a href="{% url 'contact' %}">Contact</a></li>
                 <li><a href="{% url 'cos_virtual' %}">Coș</a></li>
+                {# Contul (laboratorul 6): logout apare doar pentru un utilizator logat #}
+                <li>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'profil' %}">{{ user.username }}</a>
+                    <ul class="submeniu">
+                        <li><a href="{% url 'profil' %}">Profil</a></li>
+                        <li><a href="{% url 'schimba_parola' %}">Schimbă parola</a></li>
+                        <li><a href="{% url 'logout' %}">Logout</a></li>
+                    </ul>
+                    {% else %}
+                    <a href="{% url 'login' %}">Cont</a>
+                    <ul class="submeniu">
+                        <li><a href="{% url 'login' %}">Login</a></li>
+                        <li><a href="{% url 'inregistrare' %}">Înregistrare</a></li>
+                    </ul>
+                    {% endif %}
+                </li>
                 <li>
                     <a href="{% url 'info' %}">Server</a>
                     <ul class="submeniu">
@@ -73,6 +91,14 @@
     </header>
 
     <main>
+        {# Mesajele (Cursul 5, slide 6): se afișează o singură dată, apoi sunt șterse din sesiune #}
+        {% if messages %}
+        <ul class="mesaje">
+            {% for message in messages %}
+            <li class="mesaj {{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
         {% block continut %}{% endblock %}
     </main>
 

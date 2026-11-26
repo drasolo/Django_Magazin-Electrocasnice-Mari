@@ -1,0 +1,12 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Schimbă parola{% endblock %}
+
+{% block continut %}
+<h1>Schimbă parola</h1>
+<form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {% include "magazin/campuri_formular.html" %}
+    <div class="butoane"><button type="submit">Schimbă parola</button></div>
+</form>
+{% endblock %}

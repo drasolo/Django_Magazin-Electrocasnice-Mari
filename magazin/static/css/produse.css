@@ -282,3 +282,45 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ---------- Filtrele și numărul de coloane (laboratorul 5, Task 2) ---------- */
+
+/* utilizatorul alege 1, 2 sau 3 coloane; --coloane vine din produse.html */
+.grila-produse[style*="--coloane"] {
+    grid-template-columns: repeat(var(--coloane), minmax(0, 1fr));
+}
+
+/* pe telefon, o singură coloană, oricât ar fi ales */
+@media (max-width: 700px) {
+    .grila-produse[style*="--coloane"] {
+        grid-template-columns: 1fr;
+    }
+}
+
+.filtre {
+    margin: 1rem 0 1.25rem;
+    padding: 0.5rem 1rem 1rem;
+    border: 1px solid var(--linie);
+    border-radius: var(--raza);
+    background: var(--suprafata);
+}
+
+.filtre summary {
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.25rem 0;
+}
+
+.filtre .butoane {
+    align-self: end;
+}
+
+.buton-secundar {
+    display: inline-block;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--albastru);
+    border-radius: var(--raza);
+    color: var(--albastru);
+    background: var(--suprafata);
+    text-decoration: none;
+}

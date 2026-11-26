@@ -1,0 +1,10 @@
+{# Câmpurile unui formular, ca pe Cursul 5, slide 20: eticheta, inputul, textul ajutător, erorile #}
+{% for eroare in form.non_field_errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+{% for field in form %}
+<div class="camp">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+    {{ field }}
+    {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
+    {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+</div>
+{% endfor %}

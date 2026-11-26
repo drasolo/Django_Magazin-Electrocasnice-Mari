@@ -32,9 +32,39 @@
     {% for tag in taguri_active %}
     <input type="hidden" name="tag" value="{{ tag }}">
     {% endfor %}
+    {# filtrele din formularul de mai jos rămân și ele (laboratorul 5) #}
+    {% campuri_ascunse "coloana" "sort" "pagina" "tag" %}
     <button type="submit">Sortează</button>
 </form>
 {% if eroare_sortare %}<p class="eroare">{{ eroare_sortare }}</p>{% endif %}
+
+{# Formularul de filtrare (laboratorul 5, Task 2): GET, deci filtrele ajung în URL #}
+<details class="filtre"{% if filtrat or form.errors %} open{% endif %}>
+    <summary>Filtre</summary>
+    <form class="formular formular-rand" method="get" novalidate>
+        {% for field in form.hidden_fields %}
+        {% if field.name != "pe_pagina_anterior" %}{{ field }}{% endif %}
+        {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+        {% endfor %}
+        {# valoarea curentă: la următoarea trimitere vedem dacă s-a schimbat (avertismentul de repaginare) #}
+        <input type="hidden" name="pe_pagina_anterior" value="{{ pe_pagina }}">
+        {# sortarea și tagurile active rămân; pagina o luăm de la capăt #}
+        {% campuri_ascunse "pagina" "resetat" "pe_pagina_anterior" "nume" "cod_model" "pret_min" "pret_max" "categorie" "brand" "clasa_energetica" "culoare" "incorporabil" "capacitate_min" "garantie_min" "stoc_min" "latime_max" "inaltime_max" "adancime_max" "adaugat_dupa" "pe_pagina" "coloane" %}
+        {% for field in form.visible_fields %}
+        <div class="camp">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="butoane">
+            <button type="submit">Filtrează</button>
+            {# resetarea: aceeași pagină fără parametri, după confirmare #}
+            <a class="buton-secundar" href="{{ request.path }}?resetat=1"
+               onclick="return confirm('Pierdeți filtrele deja puse. Continuați resetarea?')">Resetează filtrele</a>
+        </div>
+    </form>
+</details>
 
 {% if taguri_active %}
 <div class="taguri-active">
@@ -49,13 +79,15 @@
 {% include "magazin/paginare.html" %}
 <p>Se afișează produsele între {{ pagina.start_index }} și {{ pagina.end_index }} din totalul de {{ pagina.paginator.count }} produse.</p>
 
-<div class="grila-produse">
+<div class="grila-produse" style="--coloane: {{ coloane }}">
     {% for produs in pagina %}
     {% include "magazin/produs_card.html" %}
     {% endfor %}
 </div>
 
 {% include "magazin/paginare.html" %}
+{% elif filtrat %}
+<p class="eroare">Niciun produs nu respectă filtrele alese. Schimbați sau resetați filtrele.</p>
 {% elif taguri_active %}
 <p>Niciun produs nu are toate tagurile active. Scoate un tag ca să vezi mai multe produse.</p>
 {% else %}

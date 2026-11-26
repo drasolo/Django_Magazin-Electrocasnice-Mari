@@ -323,3 +323,197 @@ footer p {
         margin-top: 2rem;
     }
 }
+
+/* ---------- Mesajele (laboratorul 5, Task 1): câte un stil pentru fiecare tip ---------- */
+
+.mesaje {
+    list-style: none;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+}
+
+/* fiecare mesaj are un icon în față (FontAwesome), o culoare de fundal și un chenar */
+.mesaj {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid;
+    border-radius: var(--raza);
+}
+
+.mesaj::before {
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+
+.mesaj.debug {
+    color: #3d3a4f;
+    background: #efedf6;
+    border-color: #c9c3df;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.9rem;
+}
+.mesaj.debug::before { content: "\f188"; } /* gândac */
+
+.mesaj.info {
+    color: #11466b;
+    background: #e6f1fa;
+    border-color: #a9cbe6;
+}
+.mesaj.info::before { content: "\f05a"; } /* i în cerc */
+
+.mesaj.success {
+    color: #135c40;
+    background: #e5f5ec;
+    border-color: #9fd6b8;
+}
+.mesaj.success::before { content: "\f058"; } /* bifă în cerc */
+
+.mesaj.warning {
+    color: #6b4a00;
+    background: #fff4d6;
+    border-color: #f0cf74;
+}
+.mesaj.warning::before { content: "\f071"; } /* triunghi */
+
+.mesaj.error {
+    color: #7d1a14;
+    background: #fbe7e5;
+    border-color: #ecaaa4;
+    font-weight: 600;
+}
+.mesaj.error::before { content: "\f057"; } /* x în cerc */
+
+/* ---------- Formularele (laboratoarele 5 și 6) ---------- */
+
+.formular {
+    display: grid;
+    gap: 0.9rem;
+    max-width: 40rem;
+}
+
+.formular .camp {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.formular .camp[hidden] {
+    display: none;
+}
+
+.formular label {
+    font-weight: 600;
+}
+
+/* checkbox-ul stă în fața etichetei lui, pe același rând */
+.formular .camp:has(> input[type="checkbox"]) {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+}
+
+.formular .camp:has(> input[type="checkbox"]) > input {
+    grid-row: 1;
+    grid-column: 1;
+}
+
+.formular .camp:has(> input[type="checkbox"]) > :not(input) {
+    grid-column: 2;
+}
+
+.formular input:not([type="checkbox"]),
+.formular select,
+.formular textarea {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    font: inherit;
+    border: 1px solid var(--linie);
+    border-radius: var(--raza);
+    background: var(--suprafata);
+}
+
+.formular small {
+    color: var(--text-slab);
+}
+
+.formular .eroare {
+    margin: 0;
+}
+
+.formular .butoane {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.formular button {
+    padding: 0.5rem 1.1rem;
+    font: inherit;
+    border: 1px solid var(--albastru);
+    border-radius: var(--raza);
+    background: var(--albastru);
+    color: var(--pe-albastru);
+    cursor: pointer;
+}
+
+.formular button[type="reset"],
+.formular .buton-secundar {
+    background: var(--suprafata);
+    color: var(--albastru);
+}
+
+.formular button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* formularele scurte (filtrul pentru /mesaje) stau pe un rând */
+.formular-rand {
+    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+    max-width: none;
+    align-items: end;
+}
+
+/* ---------- Mesajele de contact primite (/mesaje) ---------- */
+
+.mesaj-primit {
+    margin-bottom: 1.25rem;
+    padding: 0.5rem 1rem 0.75rem;
+    border: 1px solid var(--linie);
+    border-left-width: 1px;
+    border-radius: var(--raza);
+    background: var(--suprafata);
+}
+
+.mesaj-primit h2 {
+    margin-top: 0.5rem;
+    font-size: 1.25rem;
+}
+
+/* mesajele urgente: chenar roșu */
+.mesaj-primit.urgent {
+    border: 3px solid var(--rosu);
+}
+
+.eticheta-urgent {
+    padding: 0.1rem 0.5rem;
+    font-family: var(--font-text);
+    font-size: 0.8rem;
+    color: #fff;
+    background: var(--rosu);
+    border-radius: 999px;
+}
+
+.fisier-mesaj {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-slab);
+}
+
+/* fiecare tip de mesaj are culoarea lui (iconul plicului și fundalul titlului) */
+.mesaj-primit.tip-reclamatie h2 i { color: #b3261e; }
+.mesaj-primit.tip-intrebare h2 i { color: #1f5f8b; }
+.mesaj-primit.tip-review h2 i { color: #8a5a00; }
+.mesaj-primit.tip-cerere h2 i { color: #17745a; }
+.mesaj-primit.tip-programare h2 i { color: #6b3fa0; }

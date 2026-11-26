@@ -1,0 +1,13 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Schimbă datele{% endblock %}
+
+{% block continut %}
+<h1>Schimbă datele</h1>
+<p>Dacă nu aveți încă profil și completați strada, codul poștal sau ocupația, profilul se creează acum.</p>
+<form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {% include "magazin/campuri_formular.html" %}
+    <div class="butoane"><button type="submit">Salvează</button></div>
+</form>
+{% endblock %}

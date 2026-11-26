@@ -1,0 +1,13 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Login{% endblock %}
+
+{% block continut %}
+<h1>Login</h1>
+<form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {% include "magazin/campuri_formular.html" %}
+    <div class="butoane"><button type="submit">Login</button></div>
+</form>
+<p>Nu aveți cont? <a href="{% url 'inregistrare' %}">Înregistrați-vă</a>.</p>
+{% endblock %}

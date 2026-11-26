@@ -1,11 +1,29 @@
 import csv
 
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse_lazy
 from django.utils.html import format_html
 
-from .models import Brand, Categorie, DocumentProdus, Produs, Promotie, ServiciuAditional
+from .models import (
+    Angajat,
+    Brand,
+    Categorie,
+    Comanda,
+    Departament,
+    DocumentProdus,
+    IntrebareProdus,
+    Produs,
+    ProdusComanda,
+    Profil,
+    Promotie,
+    Review,
+    ServiciuAditional,
+    TipMesaj,
+    Utilizator,
+    Voucher,
+)
 
 # Textele panoului de administrare. Stilul (culori, siglă) e în templates/admin/base_site.html.
 admin.site.site_title = "Admin Electrocasnice Mari"  # titlul din tab-ul browserului
@@ -180,3 +198,84 @@ class DocumentProdusAdmin(admin.ModelAdmin):
     list_select_related = ("produs",)
     search_fields = ("produs__nume", "produs__cod_model")
     search_help_text = "Caută după numele sau codul produsului."
+
+
+# ---------- Laboratorul 5: departamentele și tipurile de mesaje ----------
+
+
+@admin.register(Departament)
+class DepartamentAdmin(admin.ModelAdmin):
+    list_display = ("nume", "sef")
+    search_fields = ("nume", "descriere")
+    search_help_text = "Caută după numele sau descrierea departamentului."
+
+
+@admin.register(TipMesaj)
+class TipMesajAdmin(admin.ModelAdmin):
+    list_display = ("nume", "zile_minime")
+    search_fields = ("nume", "departamente__nume")
+    search_help_text = "Caută după tipul de mesaj sau după un departament care îl primește."
+    filter_horizontal = ("departamente",)
+
+
+# ---------- Laboratorul 6: utilizatorii, comenzile, angajații ----------
+
+
+@admin.register(Utilizator)
+class UtilizatorAdmin(UserAdmin):
+    """UserAdmin (din Django) știe să trateze parola; adăugăm doar câmpurile noastre."""
+
+    list_display = ("username", "email", "first_name", "last_name", "telefon", "judet", "is_staff")
+    search_fields = ("username", "email", "first_name", "last_name")
+    search_help_text = "Caută după username, e-mail sau nume."
+    fieldsets = UserAdmin.fieldsets + (("Date suplimentare", {"fields": ("telefon", "data_nasterii", "judet")}),)
+
+
+@admin.register(Profil)
+class ProfilAdmin(admin.ModelAdmin):
+    list_display = ("utilizator", "strada", "cod_postal", "ocupatie")
+    search_fields = ("utilizator__username", "strada")
+    search_help_text = "Caută după username sau stradă."
+
+
+@admin.register(Angajat)
+class AngajatAdmin(admin.ModelAdmin):
+    list_display = ("utilizator", "functie", "departament", "data_angajarii")
+    list_filter = ("departament",)
+    search_fields = ("utilizator__username", "functie")
+    search_help_text = "Caută după username sau funcție."
+
+
+class ProdusComandaInline(admin.TabularInline):
+    model = ProdusComanda
+    extra = 1
+
+
+@admin.register(Comanda)
+class ComandaAdmin(admin.ModelAdmin):
+    list_display = ("id", "utilizator", "data_inregistrarii", "status", "prin_curier")
+    list_filter = ("status", "prin_curier")
+    search_fields = ("utilizator__username", "adresa_livrare")
+    search_help_text = "Caută după username sau adresa de livrare."
+    inlines = [ProdusComandaInline]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("produs", "utilizator", "nota", "data")
+    search_fields = ("produs__nume", "comentariu")
+    search_help_text = "Caută după produs sau comentariu."
+
+
+@admin.register(IntrebareProdus)
+class IntrebareProdusAdmin(admin.ModelAdmin):
+    list_display = ("produs", "utilizator", "data")
+    search_fields = ("produs__nume", "text")
+    search_help_text = "Caută după produs sau textul întrebării."
+
+
+@admin.register(Voucher)
+class VoucherAdmin(admin.ModelAdmin):
+    list_display = ("cod", "utilizator", "procent_reducere", "data_expirare")
+    search_fields = ("cod", "utilizator__username")
+    search_help_text = "Caută după cod sau username."

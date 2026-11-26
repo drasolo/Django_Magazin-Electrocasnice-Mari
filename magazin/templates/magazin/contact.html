@@ -1,0 +1,41 @@
+{% extends "magazin/baza.html" %}
+{% load static %}
+
+{% block titlu %}Contact{% endblock %}
+
+{% block continut %}
+<h1>Contact</h1>
+<p>Scrieți-ne un mesaj. Câmpurile marcate cu * sunt obligatorii.</p>
+
+{# enctype multipart: fără el, imaginile nu ajung la server (request.FILES ar fi gol) #}
+<form class="formular" id="form-contact" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {# Câmpul ascuns (codul cererii) nu are rând propriu, deci erorile lui le afișăm aici #}
+    {% for field in form.hidden_fields %}
+    {{ field }}
+    {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+    {% endfor %}
+
+    {# Câmpurile, parcurse ca pe Cursul 5, slide 20: eticheta, inputul, erorile, textul ajutător #}
+    {% for field in form.visible_fields %}
+    <div class="camp" id="camp-{{ field.name }}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.name == "cnp" %}<small class="contor" id="contor-cnp" aria-live="polite">0/13 cifre</small>{% endif %}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <p class="info-imagini" id="maxim-imagini" hidden>Ați atins numărul maxim de imagini (3).</p>
+
+    <div class="butoane">
+        <button type="submit" id="trimite">Trimite</button>
+        <button type="reset">Resetează</button>
+    </div>
+</form>
+
+{# Ce departamente primește fiecare tip de mesaj, din tabelele din bază; îl folosește contact.js #}
+{{ departamente_pe_tip|json_script:"departamente-pe-tip" }}
+<script src="{% static 'js/contact.js' %}"></script>
+{% endblock %}

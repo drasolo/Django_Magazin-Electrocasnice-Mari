@@ -1,14 +1,25 @@
+import json
+import re
 from collections import Counter
+from decimal import Decimal
+from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 
-from .models import Categorie, Produs
+from .forms import ContactForm, EditareDateForm, FiltruProduseForm, InregistrareForm, LoginForm, ProdusForm
+from .models import Categorie, Departament, Produs, TipMesaj
+from .validatori import genereaza_cod_cerere, varsta
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
 LUNI = [
@@ -233,10 +244,6 @@ def promotii(request):
     return in_lucru(request, "Promoții")
 
 
-def contact(request):
-    return in_lucru(request, "Contact")
-
-
 def cos_virtual(request):
     return in_lucru(request, "Coș de cumpărături")
 
@@ -272,6 +279,26 @@ def lista_produse(request, produse, categorie=None):
         # __contains pe un ArrayField: vectorul produsului conține toate valorile din listă
         produse = produse.filter(taguri__contains=taguri_active)
 
+    # Formularul de filtrare (laboratorul 5): e legat de request.GET doar dacă a fost trimis
+    trimis = any(camp in request.GET for camp in FiltruProduseForm.base_fields)
+    form = FiltruProduseForm(request.GET if trimis else None, categorie=categorie,
+                             initial={"pe_pagina": settings.PROD_PER_PAG, "coloane": 3})
+    pe_pagina, coloane = settings.PROD_PER_PAG, 3
+    if "resetat" in request.GET:
+        messages.info(request, "Filtrele au fost resetate: se văd toate produsele.")
+    if trimis:
+        if form.is_valid():
+            produse = filtreaza(produse, form.cleaned_data, request, categorie)
+            pe_pagina = form.cleaned_data["pe_pagina"] or settings.PROD_PER_PAG
+            coloane = form.cleaned_data["coloane"] or 3
+            anterior = form.cleaned_data["pe_pagina_anterior"]
+            if anterior and anterior != pe_pagina:
+                messages.warning(request, "Ați schimbat numărul de produse pe pagină: e posibil să fi sărit peste unele "
+                                          "produse sau să le vedeți din nou pe cele deja vizualizate.")
+            messages.debug(request, f"Filtrele au lăsat {produse.count()} produse.")
+        else:
+            messages.error(request, "Filtrele au erori, așa că se văd toate produsele. Corectați câmpurile marcate.")
+
     # ?coloana=pret&sort=a sortează după o singură coloană: a crescător, d descrescător.
     # Fără parametri, primele sunt cele mai noi produse.
     eroare_sortare = None
@@ -287,7 +314,7 @@ def lista_produse(request, produse, categorie=None):
     produse = produse.order_by(camp if sens == "a" else "-" + camp, "id")
 
     # Paginarea se face pe produsele deja filtrate și sortate
-    paginator = Paginator(produse.select_related("categorie", "brand"), settings.PROD_PER_PAG)
+    paginator = Paginator(produse.select_related("categorie", "brand"), pe_pagina)
     # get_page tratează singur ?pagina=abc (dă prima pagină) și ?pagina=999 (dă ultima)
     pagina = paginator.get_page(request.GET.get("pagina"))
 
@@ -299,7 +326,52 @@ def lista_produse(request, produse, categorie=None):
         "sens": sens,
         "coloane_sortare": [(cheie, eticheta) for cheie, (eticheta, _) in COLOANE_SORTARE.items()],
         "eroare_sortare": eroare_sortare,
+        "form": form,
+        "pe_pagina": pe_pagina,
+        "coloane": coloane,
+        "filtrat": trimis and form.is_valid(),
     })
+
+
+def filtreaza(produse, f, request, categorie):
+    """Aplică filtrele completate din formular, câte un filter() pentru fiecare câmp."""
+    if categorie is not None and f["categorie"] != categorie:
+        # Pe pagina unei categorii, câmpul e ascuns și readonly. Dacă a ajuns altă valoare,
+        # cineva a modificat-o (de exemplu din Developer Tools): nu o folosim.
+        messages.error(request, f"Categoria din filtru a fost modificată. Se afișează în continuare doar {categorie.nume}.")
+    elif f["categorie"]:
+        produse = produse.filter(categorie=f["categorie"])
+    if f["nume"]:
+        produse = produse.filter(nume__icontains=f["nume"])
+    if f["cod_model"]:
+        produse = produse.filter(cod_model__icontains=f["cod_model"])
+    if f["pret_min"] is not None:
+        produse = produse.filter(pret__gte=f["pret_min"])
+    if f["pret_max"] is not None:
+        produse = produse.filter(pret__lte=f["pret_max"])
+    if f["brand"]:
+        produse = produse.filter(brand=f["brand"])  # filtrul pe cheia străină
+    if f["clasa_energetica"]:
+        produse = produse.filter(clasa_energetica=f["clasa_energetica"])
+    if f["culoare"]:
+        produse = produse.filter(culoare=f["culoare"])
+    if f["incorporabil"]:
+        produse = produse.filter(incorporabil=f["incorporabil"] == "da")
+    if f["capacitate_min"] is not None:
+        produse = produse.filter(capacitate__gte=f["capacitate_min"])
+    if f["garantie_min"] is not None:
+        produse = produse.filter(garantie_luni__gte=f["garantie_min"])
+    if f["stoc_min"] is not None:
+        produse = produse.filter(stoc__gte=f["stoc_min"])
+    if f["latime_max"] is not None:
+        produse = produse.filter(latime__lte=f["latime_max"])
+    if f["inaltime_max"] is not None:
+        produse = produse.filter(inaltime__lte=f["inaltime_max"])
+    if f["adancime_max"] is not None:
+        produse = produse.filter(adancime__lte=f["adancime_max"])
+    if f["adaugat_dupa"]:
+        produse = produse.filter(data_adaugare__date__gte=f["adaugat_dupa"])
+    return produse
 
 
 def produse(request):
@@ -333,3 +405,244 @@ def produs(request, id):
         "similare": similare,
         "promotii_active": prod.promotii.filter(data_inceput__lte=azi, data_sfarsit__gte=azi),
     })
+
+
+# ---------- Laboratorul 5, Task 3: pagina de contact ----------
+
+# Folderul cu mesajele primite, în folderul aplicației, cu câte un subfolder pentru fiecare departament
+FOLDER_MESAJE = Path(__file__).resolve().parent / "Mesaje_nerezolvate"
+
+
+def folder_departament(departament):
+    """Subfolderul unui departament. Dacă nu există, îl creăm (cu try, cum cere fișa)."""
+    for folder in (FOLDER_MESAJE, FOLDER_MESAJE / departament.nume):
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            pass
+    return FOLDER_MESAJE / departament.nume
+
+
+def mesaj_html(text):
+    """Mesajul ca HTML: fiecare rând nenul devine un paragraf <p>, spațiile multiple devin unul singur,
+    iar după . ? ! sau ... prima literă devine mare. Textul e escapat, ca HTML-ul scris de utilizator
+    să rămână text."""
+    text = re.sub(r"([.?!]+\s*)([a-zăâîșț])", lambda m: m.group(1) + m.group(2).upper(), text)
+    randuri = [re.sub(r" {2,}", " ", rand.strip()) for rand in text.splitlines()]
+    return "".join(f"<p>{escape(rand)}</p>" for rand in randuri if rand)
+
+
+def salveaza_mesaj(request, date):
+    """Preprocesarea și salvarea unui mesaj valid într-un fișier JSON. Întoarce calea fișierului."""
+    tip, departament = date["tip_mesaj"], date["departament"]
+    ani, luni = varsta(date["data_nasterii"])  # aceeași funcție ca la verificarea majoratului
+    urgent = date["zile_asteptare"] == tip.zile_minime
+    acum = timezone.localtime()
+    secunde = int(acum.timestamp())  # secunde de la 1 ianuarie 1970
+    folder = folder_departament(departament)
+
+    # toate câmpurile formularului, fără confirmarea e-mailului; data nașterii devine vârsta
+    mesaj = {}
+    for camp, valoare in date.items():
+        if camp in ("confirmare_email", "data_nasterii") or camp.startswith("imagine"):
+            continue
+        mesaj[camp] = str(valoare) if isinstance(valoare, (TipMesaj, Departament)) else valoare
+    mesaj["varsta"] = f"{ani} {'an' if ani == 1 else 'ani'} și {luni} {'lună' if luni == 1 else 'luni'}"
+    mesaj["mesaj"] = mesaj_html(date["mesaj"])
+    mesaj["urgent"] = urgent
+    # imaginile se salvează lângă fișierul JSON, iar în JSON intră numele lor
+    mesaj["imagini"] = []
+    for i in (1, 2, 3):
+        imagine = date.get(f"imagine{i}")
+        if imagine:
+            nume_imagine = f"mesaj_{secunde}_imagine{i}{Path(imagine.name).suffix.lower()}"
+            with open(folder / nume_imagine, "wb") as f:
+                for bucata in imagine.chunks():
+                    f.write(bucata)
+            mesaj["imagini"].append(nume_imagine)
+    # date despre expeditor
+    mesaj["ip"] = request.ip
+    mesaj["data_sosire"] = acum.strftime("%Y-%m-%d")
+    mesaj["ora_sosire"] = acum.strftime("%H:%M:%S")
+
+    fisier = folder / f"mesaj_{secunde}{'_urgent' if urgent else ''}.json"
+    with open(fisier, "w", encoding="utf-8") as f:
+        json.dump(mesaj, f, ensure_ascii=False, indent=4)
+    return fisier
+
+
+def contact(request):
+    if request.method == "POST":
+        # request.FILES aduce imaginile încărcate
+        form = ContactForm(request.POST, request.FILES)
+        if form.is_valid():
+            fisier = salveaza_mesaj(request, form.cleaned_data)
+            messages.success(request, "Mesajul a fost trimis. Vă răspundem în curând.")
+            messages.debug(request, f"Mesajul a fost salvat în {fisier.parent.name}/{fisier.name}.")
+            return redirect("contact")
+        messages.error(request, "Mesajul nu a fost trimis: corectați câmpurile marcate.")
+    else:
+        form = ContactForm(initial={"cod_cerere": genereaza_cod_cerere()})
+
+    # Ce departamente primește fiecare tip de mesaj, pentru lista de departamente care se schimbă în pagină
+    departamente_pe_tip = {
+        str(tip.id): [d.id for d in tip.departamente.all()]
+        for tip in TipMesaj.objects.prefetch_related("departamente")
+    }
+    return render(request, "magazin/contact.html", {"form": form, "departamente_pe_tip": departamente_pe_tip})
+
+
+def mesaje(request):
+    """/mesaje?departament=Service&an=2026&luna=11&zi=26: mesajele unui departament dintr-o perioadă.
+    Se poate da doar anul, anul și luna, sau anul, luna și ziua."""
+    departamente = Departament.objects.all()
+    nume_dep = request.GET.get("departament")
+    an, luna, zi = (request.GET.get(p, "") for p in ("an", "luna", "zi"))
+    erori, lista = [], []
+
+    if nume_dep:
+        departament = departamente.filter(nume=nume_dep).first()
+        if departament is None:
+            erori.append(f'Nu există departamentul "{nume_dep}".')
+        elif (luna and not an) or (zi and not luna):
+            erori.append("Data se dă ca an, an și lună, sau an, lună și zi.")
+        elif not all(p.isdigit() for p in (an, luna, zi) if p):
+            erori.append("Anul, luna și ziua trebuie să fie numere.")
+        else:
+            # data_sosire e AAAA-LL-ZZ, deci perioada cerută e un început al ei
+            prefix = "-".join(p.zfill(2) if i else p for i, p in enumerate((an, luna, zi)) if p)
+            folder = folder_departament(departament)
+            for fisier in sorted(folder.glob("mesaj_*.json"), reverse=True):
+                with open(fisier, encoding="utf-8") as f:
+                    date_mesaj = json.load(f)
+                if date_mesaj.get("data_sosire", "").startswith(prefix):
+                    lista.append({"fisier": fisier.name, "date": date_mesaj})
+
+    return render(request, "magazin/mesaje.html", {
+        "departamente": departamente,
+        "nume_dep": nume_dep,
+        "an": an,
+        "luna": luna,
+        "zi": zi,
+        "erori": erori,
+        "lista": lista,
+    })
+
+
+# ---------- Laboratorul 5, Task 4: adăugarea unui produs cu ModelForm ----------
+
+
+def adauga_produs(request):
+    if request.method == "POST":
+        form = ProdusForm(request.POST)
+        if form.is_valid():
+            # commit=False: obiectul se creează, dar nu se salvează încă (Cursul 5, slide 29),
+            # ca să completăm prețul din câmpurile suplimentare
+            produs = form.save(commit=False)
+            achizitie = form.cleaned_data["pret_achizitie"]
+            adaos = form.cleaned_data["adaos_procent"]
+            produs.pret = (achizitie * (1 + adaos / 100)).quantize(Decimal("0.01"))
+            produs.save()
+            messages.success(request, f"Produsul {produs.nume} a fost adăugat, cu prețul de vânzare {produs.pret} lei.")
+            return redirect(produs.get_absolute_url())
+    else:
+        form = ProdusForm()
+        messages.info(request, "Prețul de vânzare nu se scrie: se calculează din prețul de achiziție și adaosul comercial.")
+    return render(request, "magazin/adauga_produs.html", {"form": form})
+
+
+# ---------- Laboratorul 6: înregistrarea, login-ul, profilul ----------
+
+O_ZI = 24 * 60 * 60  # în secunde
+
+
+def salveaza_profil_in_sesiune(request, utilizator):
+    """Datele utilizatorului (și ale profilului, dacă există) memorate în sesiune (Cursul 6, slide 42).
+    Pagina de profil le afișează de aici, nu din tabele."""
+    date_cont = {
+        "Username": utilizator.username,
+        "Nume": utilizator.last_name,
+        "Prenume": utilizator.first_name,
+        "E-mail": utilizator.email,
+        "Telefon": utilizator.telefon,
+        "Data nașterii": utilizator.data_nasterii.strftime("%d.%m.%Y") if utilizator.data_nasterii else None,
+        "Județ": utilizator.judet,
+    }
+    profil = getattr(utilizator, "profil", None)
+    date_profil = None
+    if profil is not None:
+        date_profil = {"Stradă": profil.strada, "Cod poștal": profil.cod_postal, "Ocupație": profil.ocupatie}
+    request.session["profil"] = {"cont": date_cont, "profil": date_profil}
+
+
+def inregistrare(request):
+    if request.method == "POST":
+        form = InregistrareForm(request.POST)
+        if form.is_valid():
+            utilizator = form.save()
+            messages.success(request, f"Contul {utilizator.username} a fost creat. Vă puteți autentifica.")
+            return redirect("login")
+    else:
+        form = InregistrareForm()
+    return render(request, "magazin/inregistrare.html", {"form": form})
+
+
+def login_view(request):
+    if request.method == "POST":
+        form = LoginForm(data=request.POST, request=request)
+        if form.is_valid():
+            utilizator = form.get_user()
+            login(request, utilizator)
+            # „ține-mă logat”: sesiunea durează o zi; altfel expiră la închiderea browserului (Cursul 6, slide 15)
+            request.session.set_expiry(O_ZI if form.cleaned_data.get("ramane_logat") else 0)
+            salveaza_profil_in_sesiune(request, utilizator)
+            return redirect("profil")
+    else:
+        form = LoginForm()
+    return render(request, "magazin/login.html", {"form": form})
+
+
+def logout_view(request):
+    logout(request)  # șterge și datele din sesiune
+    messages.info(request, "V-ați delogat.")
+    return redirect("index")
+
+
+@login_required
+def profil(request):
+    date = request.session.get("profil")
+    if date is None:  # de exemplu, o sesiune creată înainte de această pagină
+        salveaza_profil_in_sesiune(request, request.user)
+        date = request.session["profil"]
+    if date["profil"] is None:
+        messages.warning(request, "Nu v-ați completat încă profilul (adresa și ocupația).")
+    return render(request, "magazin/profil.html", {"date": date})
+
+
+@login_required
+def schimba_parola(request):
+    if request.method == "POST":
+        form = PasswordChangeForm(user=request.user, data=request.POST)
+        if form.is_valid():
+            form.save()
+            update_session_auth_hash(request, form.user)  # utilizatorul rămâne logat cu parola nouă
+            messages.success(request, "Parola a fost schimbată.")
+            return redirect("profil")
+        messages.error(request, "Parola nu a fost schimbată: corectați erorile.")
+    else:
+        form = PasswordChangeForm(user=request.user)
+    return render(request, "magazin/schimba_parola.html", {"form": form})
+
+
+@login_required
+def editeaza_profil(request):
+    if request.method == "POST":
+        form = EditareDateForm(request.POST, instance=request.user)
+        if form.is_valid():
+            utilizator = form.save()
+            salveaza_profil_in_sesiune(request, utilizator)  # sesiunea primește datele noi
+            messages.success(request, "Datele au fost actualizate.")
+            return redirect("profil")
+    else:
+        form = EditareDateForm(instance=request.user)
+    return render(request, "magazin/editeaza_profil.html", {"form": form})

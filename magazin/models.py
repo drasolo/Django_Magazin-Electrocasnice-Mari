@@ -442,6 +442,12 @@ class Utilizator(AbstractUser):
     telefon = models.CharField(max_length=15, null=True, blank=True)
     data_nasterii = models.DateField("data nașterii", null=True, blank=True)
     judet = models.CharField("județ", max_length=20, choices=[(j, j) for j in JUDETE], null=True, blank=True)
+    # Laboratorul 7, Task 1: confirmarea adresei de e-mail.
+    # cod poate fi null pentru conturile create înainte de lab 7 (de exemplu admin).
+    cod = models.CharField(max_length=100, null=True, blank=True)
+    email_confirmat = models.BooleanField("e-mail confirmat", default=False)
+    # Momentul în care s-a generat codul; linkul expiră după VALABILITATE_COD_CONFIRMARE_ORE
+    cod_generat_la = models.DateTimeField("cod generat la", null=True, blank=True)
 
     class Meta:
         verbose_name = "utilizator"

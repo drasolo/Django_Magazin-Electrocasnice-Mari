@@ -174,16 +174,6 @@ STOC_MIN = 5
 PROD_PER_PAG = 6
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
-
-
 # Utilizatori (laboratorul 6, Cursul 6 slide 36)
 
 # Modelul propriu de utilizator, în locul lui User din Django
@@ -207,3 +197,33 @@ MESSAGE_TAGS = {
 }
 # Implicit, mesajele debug nu se afișează. Coborâm pragul, ca să se vadă toate cele 5 tipuri.
 MESSAGE_LEVEL = message_constants.DEBUG
+
+
+# E-mail (laboratorul 7, Cursul 7 slide 6)
+# În Django 6.1, setările vechi EMAIL_HOST, EMAIL_PORT etc. sunt înlocuite de MAILERS (slide-ul 6).
+# Dacă în .env există EMAIL_UTILIZATOR și EMAIL_PAROLA (o parolă de aplicație Gmail), mailurile pleacă
+# prin Gmail. Altfel se salvează ca fișiere în folderul emailuri/ (backend-ul filebased, slide-ul 8).
+if os.environ.get("EMAIL_PAROLA"):
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": "smtp.gmail.com",
+                "port": 587,
+                "use_tls": True,
+                "username": os.environ.get("EMAIL_UTILIZATOR"),
+                "password": os.environ.get("EMAIL_PAROLA"),
+            },
+        },
+    }
+else:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.filebased.EmailBackend",
+            "OPTIONS": {"file_path": BASE_DIR / "emailuri"},
+        },
+    }
+# Expeditorul implicit, folosit când send_mail sau EmailMessage nu primesc from_email (slide-ul 7)
+DEFAULT_FROM_EMAIL = f"Magazin electrocasnice <{os.environ.get('EMAIL_UTILIZATOR', 'magazin@localhost')}>"
+# Cât timp e valabil linkul de confirmare a e-mailului (Task 1, ultimul subpunct)
+VALABILITATE_COD_CONFIRMARE_ORE = 24

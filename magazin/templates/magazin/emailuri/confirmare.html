@@ -1,0 +1,19 @@
+{# E-mailul de confirmare (laboratorul 7, Task 1). Stilurile sunt inline: multe clienturi de e-mail ignoră <style>. #}
+<!DOCTYPE html>
+<html lang="ro">
+<head><meta charset="utf-8"><title>Bun venit</title></head>
+<body style="font-family: Arial, sans-serif; color: #1d2733; max-width: 560px; margin: 0 auto;">
+    {# Sigla vine din mail, nu de pe server: cid:sigla e Content-ID-ul atașat în view (Cursul 7, slide 17) #}
+    <p><img src="cid:sigla" alt="Sigla magazinului" width="80" height="80"></p>
+    <h1 style="color: #1f5f8b;">Bun venit, {{ utilizator.first_name }}!</h1>
+    <p>Ne bucurăm că v-ați creat un cont pe site-ul Magazinului de electrocasnice mari.</p>
+    <table style="border-collapse: collapse;">
+        <tr><td style="padding: 4px 12px 4px 0;"><b>Nume</b></td><td>{{ utilizator.last_name }}</td></tr>
+        <tr><td style="padding: 4px 12px 4px 0;"><b>Prenume</b></td><td>{{ utilizator.first_name }}</td></tr>
+        <tr><td style="padding: 4px 12px 4px 0;"><b>Username</b></td><td>{{ utilizator.username }}</td></tr>
+    </table>
+    <p>Ca să vă confirmați adresa de e-mail, dați click pe linkul de mai jos:</p>
+    <p><a href="{{ link }}" style="color: #1f5f8b;">{{ link }}</a></p>
+    <p style="color: #5b6673; font-size: 13px;">Linkul e valabil {{ ore }} de ore.</p>
+</body>
+</html>

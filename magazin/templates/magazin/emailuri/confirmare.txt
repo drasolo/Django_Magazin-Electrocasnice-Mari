@@ -1,0 +1,11 @@
+Bun venit pe site-ul Magazinului de electrocasnice mari!
+
+Datele contului:
+Nume: {{ utilizator.last_name }}
+Prenume: {{ utilizator.first_name }}
+Username: {{ utilizator.username }}
+
+Ca să vă confirmați adresa de e-mail, deschideți linkul:
+{{ link }}
+
+Linkul e valabil {{ ore }} de ore.

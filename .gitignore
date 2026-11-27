@@ -27,3 +27,6 @@ date/backup.sql
 
 # Mesajele de contact primite (date personale)
 magazin/Mesaje_nerezolvate/
+
+# E-mailurile salvate local de backend-ul filebased (conțin adresele utilizatorilor)
+/emailuri/

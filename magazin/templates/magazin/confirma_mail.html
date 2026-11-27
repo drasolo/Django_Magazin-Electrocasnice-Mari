@@ -1,0 +1,22 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Confirmarea e-mailului{% endblock %}
+
+{% block continut %}
+{% if deja_confirmat %}
+{# A doua vizită pe același link (laboratorul 7, Task 1) #}
+<h1>Adresa e deja confirmată</h1>
+<p>Adresa {{ utilizator.email }} a fost confirmată mai devreme. Nu mai trebuie să faceți nimic.</p>
+{% else %}
+<h1>Bun venit, {{ utilizator.first_name }}!</h1>
+<p>Adresa {{ utilizator.email }} a fost confirmată. Contul {{ utilizator.username }} e acum activ.</p>
+<p>De acum puteți:</p>
+<ul>
+    <li>să vă autentificați și să vă vedeți profilul;</li>
+    <li>să vă completați adresa de livrare, ca să nu o mai scrieți la fiecare comandă;</li>
+    <li>să puneți produse în coș și să plasați comenzi;</li>
+    <li>să primiți pe e-mail ofertele pentru categoriile care vă interesează.</li>
+</ul>
+{% endif %}
+<p><a href="{% url 'profil' %}">Mergi la profil</a></p>
+{% endblock %}

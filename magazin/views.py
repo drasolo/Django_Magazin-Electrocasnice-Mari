@@ -1,5 +1,6 @@
 import json
 import re
+from email.message import MIMEPart
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
@@ -10,15 +11,18 @@ from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.core.mail import EmailMultiAlternatives
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 from django.utils.html import escape
 
 from .forms import ContactForm, EditareDateForm, FiltruProduseForm, InregistrareForm, LoginForm, ProdusForm
-from .models import Categorie, Departament, Produs, TipMesaj
+from .models import Categorie, Departament, Produs, TipMesaj, Utilizator
 from .validatori import genereaza_cod_cerere, varsta
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
@@ -580,11 +584,61 @@ def inregistrare(request):
         form = InregistrareForm(request.POST)
         if form.is_valid():
             utilizator = form.save()
-            messages.success(request, f"Contul {utilizator.username} a fost creat. Vă puteți autentifica.")
+            trimite_mail_confirmare(request, utilizator)
+            messages.success(
+                request,
+                f"Contul {utilizator.username} a fost creat. V-am trimis un e-mail la {utilizator.email}: "
+                "dați click pe linkul din el ca să vă confirmați adresa, apoi vă puteți autentifica.",
+            )
             return redirect("login")
     else:
         form = InregistrareForm()
     return render(request, "magazin/inregistrare.html", {"form": form})
+
+
+def trimite_mail_confirmare(request, utilizator):
+    """Laboratorul 7, Task 1: generează un cod nou și trimite e-mailul de bun venit cu linkul de confirmare.
+
+    E-mailul are o variantă text și una HTML (EmailMultiAlternatives, Cursul 7 slide 16), iar sigla e
+    atașată în mail și afișată prin cid:sigla (slide-ul 17), ca să apară și fără acces la serverul nostru.
+    """
+    # Codul: 16 caractere alese aleator din litere mari, litere mici și cifre (de exemplu mdj0iSSA1957a1pQ)
+    utilizator.cod = get_random_string(16)
+    utilizator.cod_generat_la = timezone.now()
+    utilizator.save(update_fields=["cod", "cod_generat_la"])
+
+    # Linkul complet, cu http://127.0.0.1:8000 în față, pentru că îl deschidem din clientul de e-mail
+    link = request.build_absolute_uri(reverse("confirma_mail", args=[utilizator.cod]))
+    context = {"utilizator": utilizator, "link": link, "ore": settings.VALABILITATE_COD_CONFIRMARE_ORE}
+    mesaj = EmailMultiAlternatives(
+        subject="Bun venit la Magazinul de electrocasnice mari!",
+        body=render_to_string("magazin/emailuri/confirmare.txt", context),
+        to=[utilizator.email],
+    )
+    mesaj.attach_alternative(render_to_string("magazin/emailuri/confirmare.html", context), "text/html")
+
+    # Sigla ca parte a mailului, cu Content-ID-ul <sigla>. Cursul folosește MIMEImage, care în Django 6.1
+    # dă un avertisment de învechire; MIMEPart face același lucru (imagine inline cu un cid).
+    sigla = MIMEPart()
+    with open(settings.BASE_DIR / "magazin" / "static" / "imagini" / "sigla.png", "rb") as f:
+        sigla.set_content(f.read(), maintype="image", subtype="png",
+                          disposition="inline", filename="sigla.png", cid="<sigla>")
+    mesaj.attach(sigla)
+    mesaj.send()
+
+
+def confirma_mail(request, cod):
+    """Linkul din e-mail: /confirma_mail/<cod>/. Caută utilizatorul după cod și îi confirmă adresa."""
+    utilizator = Utilizator.objects.filter(cod=cod).first()
+    if utilizator is None:
+        raise Http404("Codul de confirmare nu există.")
+    # A doua oară pe același link: adresa e deja confirmată, nu mai schimbăm nimic
+    deja_confirmat = utilizator.email_confirmat
+    if not deja_confirmat:
+        utilizator.email_confirmat = True
+        utilizator.save(update_fields=["email_confirmat"])
+    return render(request, "magazin/confirma_mail.html",
+                  {"utilizator": utilizator, "deja_confirmat": deja_confirmat})
 
 
 def login_view(request):

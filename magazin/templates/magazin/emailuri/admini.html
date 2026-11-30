@@ -1,0 +1,11 @@
+{# Mailurile către administratori (laboratorul 7, Task 3). Stilurile sunt pe elemente, ca în orice mail HTML. #}
+<html>
+<body style="font-family: Arial, sans-serif;">
+    {# subiectul, repetat în text, într-un h1 roșu (cerința din fișă) #}
+    <h1 style="color: red;">{{ subiect }}</h1>
+    <p>{{ mesaj|linebreaksbr }}</p>
+    {% if eroare %}
+    <p style="background-color: red; color: white; padding: 8px;">{{ eroare }}</p>
+    {% endif %}
+</body>
+</html>

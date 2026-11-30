@@ -3,11 +3,13 @@ import re
 from datetime import date
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import JUDETE, Brand, Categorie, Departament, Produs, Profil, ServiciuAditional, TipMesaj, Utilizator
 from .validatori import (
     cod_cerere_valid,
+    cod_oferta_valid,
     cod_postal_valid,
     cuvinte,
     data_din_cnp,
@@ -537,6 +539,14 @@ class InregistrareForm(UserCreationForm):
         model = Utilizator
         fields = ("username", "first_name", "last_name", "email", "telefon", "data_nasterii", "judet")
 
+    def clean_username(self):
+        # Laboratorul 7, Task 3: nimeni nu se poate înregistra ca „admin”. Codul erorii îl recunoaște
+        # view-ul, care anunță administratorii.
+        username = self.cleaned_data["username"]
+        if username.lower() == "admin":
+            raise forms.ValidationError("Nu puteți folosi username-ul admin. Alegeți alt nume.", code="admin")
+        return username
+
     def clean_email(self):
         return verifica_email_unic(self.cleaned_data["email"])
 
@@ -548,7 +558,17 @@ class LoginForm(AuthenticationForm):
     error_messages = {
         "invalid_login": "Numele de utilizator sau parola sunt greșite.",
         "inactive": "Contul este dezactivat.",
+        "email_neconfirmat": "Nu v-ați confirmat încă adresa de e-mail. Deschideți linkul din mailul de confirmare "
+                             "(căutați și în Spam), apoi încercați din nou.",
     }
+
+    def confirm_login_allowed(self, user):
+        """AuthenticationForm o apelează după ce username-ul și parola sunt corecte: aici refuzăm
+        un cont cu e-mailul neconfirmat (laboratorul 7, Task 1). Codul erorii îl recunoaște view-ul,
+        ca să arate butonul de retrimitere a mailului."""
+        super().confirm_login_allowed(user)
+        if not user.email_confirmat:
+            raise forms.ValidationError(self.error_messages["email_neconfirmat"], code="email_neconfirmat")
 
 
 class EditareDateForm(forms.ModelForm):
@@ -586,3 +606,38 @@ class EditareDateForm(forms.ModelForm):
 
     def clean_email(self):
         return verifica_email_unic(self.cleaned_data["email"], self.instance)
+
+
+# ---------- Laboratorul 7, Task 2: ofertele trimise prin mail ----------
+
+
+class OfertaForm(forms.Form):
+    """Formularul de pe /promotii. Câmpurile subiect și mesaj intră doar în mail; celelalte devin o Oferta."""
+
+    subiect = forms.CharField(max_length=100, error_messages={
+        "required": "Subiectul este obligatoriu.", "max_length": "Subiectul are cel mult 100 de caractere."})
+    mesaj = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), error_messages={"required": "Mesajul este obligatoriu."})
+    nume = forms.CharField(label="Numele ofertei", max_length=100, error_messages={
+        "required": "Numele ofertei este obligatoriu.", "max_length": "Numele are cel mult 100 de caractere."})
+    zile = forms.IntegerField(label="Durata ofertei (zile)", min_value=1, max_value=90, error_messages={
+        "required": "Durata este obligatorie.", "invalid": "Durata e un număr întreg de zile.",
+        "min_value": "Oferta durează cel puțin o zi.", "max_value": "Oferta durează cel mult 90 de zile."})
+    # alegere multiplă, doar categoriile cu template de mail; implicit toate bifate (initial, în __init__)
+    categorii = forms.ModelMultipleChoiceField(
+        queryset=Categorie.objects.all(),  # restrâns în __init__ la categoriile cu template
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Alegeți cel puțin o categorie.", "invalid_choice": "Categoria aleasă nu are template de mail.",
+                        "invalid_pk_value": "Categoria aleasă nu există."},
+    )
+    # câmpurile pentru coloanele alese de noi
+    procent_reducere = forms.IntegerField(label="Reducere (%)", min_value=1, max_value=90, error_messages={
+        "required": "Reducerea este obligatorie.", "invalid": "Reducerea e un număr întreg.",
+        "min_value": "Reducerea e de cel puțin 1%.", "max_value": "Reducerea e de cel mult 90%."})
+    cod_oferta = forms.CharField(label="Codul ofertei", max_length=20, validators=[cod_oferta_valid], error_messages={
+        "required": "Codul ofertei este obligatoriu.", "max_length": "Codul are cel mult 20 de caractere."})
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        categorii = Categorie.objects.filter(nume__in=settings.TEMPLATE_OFERTA_PE_CATEGORIE)
+        self.fields["categorii"].queryset = categorii
+        self.fields["categorii"].initial = categorii

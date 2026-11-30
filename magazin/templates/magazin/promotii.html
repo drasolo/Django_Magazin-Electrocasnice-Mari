@@ -1,0 +1,23 @@
+{% extends "magazin/baza.html" %}
+
+{% block titlu %}Promoții{% endblock %}
+
+{% block continut %}
+<h1>Promoții prin e-mail</h1>
+<p>Oferta se salvează și se trimite pe mail, pentru fiecare categorie aleasă, utilizatorilor care au văzut
+cel puțin {{ k }} produse din ea. Se pot alege doar categoriile care au un template de mail.</p>
+<form class="formular" method="post" novalidate>
+    {% csrf_token %}
+    {% include "magazin/campuri_formular.html" %}
+    <div class="butoane"><button type="submit">Salvează și trimite oferta</button></div>
+</form>
+
+{% if oferte %}
+<h2>Ultimele oferte</h2>
+<ul>
+    {% for oferta in oferte %}
+    <li>{{ oferta }}: {{ oferta.categorii.all|join:", " }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

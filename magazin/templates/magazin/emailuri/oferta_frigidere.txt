@@ -1,0 +1,11 @@
+{{ subiect }}
+
+Ați privit frigiderele noastre în ultima vreme. Acum un frigider nou vă costă mai puțin:
+toate frigiderele și combinele frigorifice intră în ofertă.
+
+{{ mesaj }}
+
+Oferta „{{ oferta.nume }}”: {{ oferta.procent_reducere }}% reducere cu codul {{ oferta.cod_oferta }}.
+Oferta expiră pe {{ oferta.data_expirare|date:"d.m.Y" }}.
+
+Magazin de electrocasnice mari

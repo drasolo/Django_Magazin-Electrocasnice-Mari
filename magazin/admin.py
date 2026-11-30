@@ -21,7 +21,10 @@ from .models import (
     Review,
     ServiciuAditional,
     TipMesaj,
+    IncercareLogin,
+    Oferta,
     Utilizator,
+    Vizualizare,
     Voucher,
 )
 
@@ -260,3 +263,29 @@ class VoucherAdmin(admin.ModelAdmin):
     list_display = ("cod", "utilizator", "procent_reducere", "data_expirare")
     search_fields = ("cod", "utilizator__username")
     search_help_text = "Caută după cod sau username."
+
+
+# ---------- Laboratorul 7, Task 2 ----------
+
+
+@admin.register(Vizualizare)
+class VizualizareAdmin(admin.ModelAdmin):
+    list_display = ("utilizator", "produs", "produs__categorie", "data")
+    list_filter = ("produs__categorie",)
+    search_fields = ("utilizator__username", "produs__nume")
+    search_help_text = "Caută după username sau după numele produsului."
+
+
+@admin.register(Oferta)
+class OfertaAdmin(admin.ModelAdmin):
+    list_display = ("nume", "procent_reducere", "cod_oferta", "data_creare", "data_expirare")
+    search_fields = ("nume", "cod_oferta")
+    search_help_text = "Caută după numele sau codul ofertei."
+    filter_horizontal = ("categorii",)
+
+
+@admin.register(IncercareLogin)
+class IncercareLoginAdmin(admin.ModelAdmin):
+    list_display = ("username", "ip", "moment")
+    search_fields = ("username", "ip")
+    search_help_text = "Caută după username sau IP."

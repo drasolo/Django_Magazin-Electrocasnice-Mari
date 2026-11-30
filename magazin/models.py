@@ -446,6 +446,12 @@ class Utilizator(AbstractUser):
     email_confirmat = models.BooleanField("e-mail confirmat", default=False)
     # Momentul în care s-a generat codul; linkul expiră după VALABILITATE_COD_CONFIRMARE_ORE
     cod_generat_la = models.DateTimeField("cod generat la", null=True, blank=True)
+    # Laboratorul 7, Task 3: suspendarea automată după prea multe logări eșuate (separată de blocarea
+    # făcută de un moderator, din laboratorul 8). Null = contul nu e suspendat.
+    suspendat_pana_la = models.DateTimeField("suspendat până la", null=True, blank=True)
+    # Codul din linkul de deblocare prin mail: de unică folosință (se șterge când e folosit) și valabil
+    # doar cât timp contul e suspendat (se șterge și la deblocarea automată)
+    cod_deblocare = models.CharField("cod de deblocare", max_length=32, null=True, blank=True)
 
     class Meta:
         verbose_name = "utilizator"
@@ -604,3 +610,66 @@ class Voucher(models.Model):
 
     def __str__(self):
         return self.cod
+
+
+# ---------- Laboratorul 7, Task 2: vizualizările produselor ----------
+
+
+class Vizualizare(models.Model):
+    """O vizită a unui utilizator logat pe pagina proprie a unui produs. Pentru fiecare utilizator
+    se păstrează doar ultimele N_VIZUALIZARI (settings.py); din ele se aleg destinatarii ofertelor."""
+
+    utilizator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="vizualizari")
+    produs = models.ForeignKey(Produs, on_delete=models.CASCADE, related_name="vizualizari")
+    data = models.DateTimeField("data vizualizării", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "vizualizare"
+        verbose_name_plural = "vizualizări"
+        ordering = ["-data"]
+
+    def __str__(self):
+        return f"{self.utilizator} a văzut {self.produs}"
+
+
+class Oferta(models.Model):
+    """O ofertă trimisă prin mail (laboratorul 7, Task 2). E un tabel nou, separat de Promotie din
+    laboratorul 3 (decizia din documentație): Promotie e în diagrama acceptată la Lab 2."""
+
+    nume = models.CharField(max_length=100)
+    data_creare = models.DateTimeField("data creării", auto_now_add=True)
+    data_expirare = models.DateField("data expirării")
+    # cele două câmpuri alese de noi
+    procent_reducere = models.PositiveSmallIntegerField("reducere (%)")
+    cod_oferta = models.CharField("codul ofertei", max_length=20)
+    # o ofertă e valabilă pentru mai multe categorii în același timp
+    categorii = models.ManyToManyField(Categorie, related_name="oferte")
+
+    class Meta:
+        verbose_name = "ofertă"
+        verbose_name_plural = "oferte"
+        ordering = ["-data_creare"]
+
+    def __str__(self):
+        return f"{self.nume} (-{self.procent_reducere}%, până pe {self.data_expirare:%d.%m.%Y})"
+
+
+# ---------- Laboratorul 7, Task 3: logările eșuate ----------
+
+
+class IncercareLogin(models.Model):
+    """O încercare de login eșuată. Stă în baza de date, nu în memorie, ca să fie numărată
+    și după ce serverul e repornit (fișa)."""
+
+    username = models.CharField(max_length=150)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    moment = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "încercare de login eșuată"
+        verbose_name_plural = "încercări de login eșuate"
+        ordering = ["-moment"]
+        indexes = [models.Index(fields=["username", "moment"], name="incercare_username_moment_idx")]
+
+    def __str__(self):
+        return f"{self.username} de pe {self.ip}, {self.moment:%d.%m.%Y %H:%M:%S}"

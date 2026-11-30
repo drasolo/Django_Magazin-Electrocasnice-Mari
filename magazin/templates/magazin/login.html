@@ -4,10 +4,31 @@
 
 {% block continut %}
 <h1>Login</h1>
+{% if suspendat_pana_la %}
+{# Laboratorul 7, Task 3: contul e suspendat după prea multe logări eșuate #}
+<div class="mesaj-suspendare">
+    <p><strong>Contul este blocat temporar</strong>, pentru că s-a încercat de prea multe ori logarea cu o parolă greșită.</p>
+    <p>Se deblochează automat pe {{ suspendat_pana_la|date:"d.m.Y" }}, la ora {{ suspendat_pana_la|date:"H:i" }}.</p>
+    <p>Îl puteți debloca și acum, printr-un link primit pe e-mail:</p>
+    <form method="post" action="{% url 'cere_deblocare' %}">
+        {% csrf_token %}
+        <input type="hidden" name="username" value="{{ form.username.value }}">
+        <button type="submit">Trimite-mi linkul de deblocare</button>
+    </form>
+</div>
+{% endif %}
 <form class="formular" method="post" novalidate>
     {% csrf_token %}
     {% include "magazin/campuri_formular.html" %}
     <div class="butoane"><button type="submit">Login</button></div>
 </form>
+{% if neconfirmat %}
+{# Mailul n-a ajuns sau e în Spam: un buton îl retrimite, cu un cod nou (laboratorul 7, Task 1) #}
+<form class="formular" method="post" action="{% url 'retrimite_confirmare' %}">
+    {% csrf_token %}
+    <input type="hidden" name="username" value="{{ form.username.value }}">
+    <div class="butoane"><button type="submit">Retrimite e-mailul de confirmare</button></div>
+</form>
+{% endif %}
 <p>Nu aveți cont? <a href="{% url 'inregistrare' %}">Înregistrați-vă</a>.</p>
 {% endblock %}

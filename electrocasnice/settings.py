@@ -229,5 +229,92 @@ else:
     }
 # Expeditorul implicit, folosit când send_mail sau EmailMessage nu primesc from_email (slide-ul 7)
 DEFAULT_FROM_EMAIL = f"Magazin electrocasnice <{os.environ.get('EMAIL_UTILIZATOR', 'magazin@localhost')}>"
+# Vizualizările (Task 2): câte vizualizări se păstrează pentru fiecare utilizator (N) și câte trebuie să aibă
+# într-o categorie ca să primească oferta ei (K, mai mic decât N)
+N_VIZUALIZARI = 5
+K_VIZUALIZARI_OFERTA = 2
+# Template-ul de mail al ofertelor pentru fiecare categorie (text simplu: send_mass_mail nu trimite HTML).
+# Pe /promotii se pot alege doar categoriile de aici.
+TEMPLATE_OFERTA_PE_CATEGORIE = {
+    "Frigidere": "magazin/emailuri/oferta_frigidere.txt",
+    "Mașini de spălat rufe": "magazin/emailuri/oferta_masini_de_spalat_rufe.txt",
+    "Cuptoare": "magazin/emailuri/oferta_cuptoare.txt",
+}
+# Administratorii site-ului, care primesc mailurile trimise cu mail_admins() (Task 3; Cursul 7, slide-ul 25).
+# Din Django 6.0 fiecare administrator e un text „Nume <adresa>”.
+ADMINS = [
+    "Administrator magazin <admin@electrocasnice-mari.example>",
+    "Administrator tehnic <tehnic@electrocasnice-mari.example>",
+]
+# Expeditorul mailurilor către administratori (slide-ul 26)
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Fără prefixul implicit „[Django] ”, ca subiectul să fie exact cel din fișă
+EMAIL_SUBJECT_PREFIX = ""
+
+# Logările eșuate (Task 3): la LOGARI_K1 eșecuri în mai puțin de LOGARI_MIN minute se anunță administratorii
+# și utilizatorul; peste LOGARI_K2 (în aceeași fereastră) contul e suspendat SUSPENDARE_T_MINUTE minute.
+LOGARI_K1 = 3
+LOGARI_K2 = 5
+LOGARI_MIN = 10
+SUSPENDARE_T_MINUTE = 15
+
 # Cât timp e valabil linkul de confirmare a e-mailului (Task 1, ultimul subpunct)
 VALABILITATE_COD_CONFIRMARE_ORE = 24
+
+
+# Logging (laboratorul 7, Task 4; Cursul 7, slide-urile 28-35)
+# Formatele verbose și simple sunt cele din curs (slide-ul 29); verbose primește în plus numele funcției,
+# linia din fișier și id-ul procesului (atributele funcName, lineno și process ale unui mesaj de log).
+# Fișierele stau în loguri/, care nu intră în git.
+FOLDER_LOGURI = BASE_DIR / "loguri"
+FOLDER_LOGURI.mkdir(exist_ok=True)
+NIVELURI_LOG = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+
+def fisier_pentru_nivel(nivel):
+    """Handler-ul care scrie într-un fișier propriu doar mesajele unui singur nivel (debug.log primește doar
+    DEBUG, nu și INFO etc.). Pragul level lasă să treacă nivelul și tot ce e peste el, iar filtrul
+    „doar_<nivel>” le oprește pe cele de deasupra."""
+    return {
+        "level": nivel,
+        "class": "logging.FileHandler",
+        "filename": FOLDER_LOGURI / f"{nivel.lower()}.log",
+        "encoding": "utf-8",
+        "formatter": "verbose",
+        "filters": [f"doar_{nivel.lower()}"],
+    }
+
+
+def doar_nivelul(nivel):
+    """Filtru care păstrează doar mesajele cu exact acest nivel (CallbackFilter primește o funcție)."""
+    return {"()": "django.utils.log.CallbackFilter", "callback": lambda mesaj: mesaj.levelname == nivel}
+
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {module} {funcName} linia {lineno} proces {process} {message}",
+            "style": "{",
+        },
+        "simple": {
+            "format": "{levelname} {message}",
+            "style": "{",
+        },
+    },
+    "filters": {f"doar_{nivel.lower()}": doar_nivelul(nivel) for nivel in NIVELURI_LOG},
+    "handlers": {
+        # în consolă doar WARNING, ERROR și CRITICAL, în formatul simplu
+        "consola": {"level": "WARNING", "class": "logging.StreamHandler", "formatter": "simple"},
+        **{f"fisier_{nivel.lower()}": fisier_pentru_nivel(nivel) for nivel in NIVELURI_LOG},
+    },
+    "loggers": {
+        # loggerul aplicației (Cursul 7, slide-ul 34); în cod: logging.getLogger("magazin")
+        "magazin": {
+            "handlers": ["consola"] + [f"fisier_{nivel.lower()}" for nivel in NIVELURI_LOG],
+            "level": "DEBUG",
+            "propagate": False,
+        },
+    },
+}

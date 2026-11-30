@@ -517,3 +517,11 @@ footer p {
 .mesaj-primit.tip-review h2 i { color: #8a5a00; }
 .mesaj-primit.tip-cerere h2 i { color: #17745a; }
 .mesaj-primit.tip-programare h2 i { color: #6b3fa0; }
+
+/* Laboratorul 7, Task 3: mesajul de lângă formularul de login al unui cont suspendat */
+.mesaj-suspendare {
+    border: 2px solid #b3261e;
+    background: #fdecea;
+    padding: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}

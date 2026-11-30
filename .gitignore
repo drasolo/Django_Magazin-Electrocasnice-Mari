@@ -24,5 +24,8 @@ date/backup.sql
 # Mesajele de contact primite (date personale)
 magazin/Mesaje_nerezolvate/
 
+# Fișierele de log (laboratorul 7, Task 4)
+/loguri/
+
 # E-mailurile salvate local de backend-ul filebased (conțin adresele utilizatorilor)
 /emailuri/

@@ -1,0 +1,11 @@
+{{ subiect }}
+
+V-ați uitat la mașinile de spălat rufe. E momentul să o schimbați pe cea veche:
+mașinile de spălat rufe sunt la ofertă.
+
+{{ mesaj }}
+
+Oferta „{{ oferta.nume }}”: {{ oferta.procent_reducere }}% reducere cu codul {{ oferta.cod_oferta }}.
+Oferta expiră pe {{ oferta.data_expirare|date:"d.m.Y" }}.
+
+Magazin de electrocasnice mari

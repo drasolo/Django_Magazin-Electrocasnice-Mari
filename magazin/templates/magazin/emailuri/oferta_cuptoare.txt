@@ -1,0 +1,10 @@
+{{ subiect }}
+
+Ați căutat un cuptor nou. Cuptoarele încorporabile și cele cu aburi sunt acum la ofertă.
+
+{{ mesaj }}
+
+Oferta „{{ oferta.nume }}”: {{ oferta.procent_reducere }}% reducere cu codul {{ oferta.cod_oferta }}.
+Oferta expiră pe {{ oferta.data_expirare|date:"d.m.Y" }}.
+
+Magazin de electrocasnice mari

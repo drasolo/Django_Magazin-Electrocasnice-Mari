@@ -32,4 +32,9 @@ urlpatterns = [
     path("profil/editeaza", views.editeaza_profil, name="editeaza_profil"),
     # linkul din e-mailul de confirmare, de forma /confirma_mail/mdj0iSSA1957a1pQ/ (laboratorul 7)
     path("confirma_mail/<str:cod>/", views.confirma_mail, name="confirma_mail"),
+    # butonul care retrimite mailul de confirmare, cu un cod nou (laboratorul 7)
+    path("retrimite_confirmare", views.retrimite_confirmare, name="retrimite_confirmare"),
+    # deblocarea unui cont suspendat după prea multe logări eșuate (laboratorul 7, Task 3)
+    path("cere_deblocare", views.cere_deblocare, name="cere_deblocare"),
+    path("deblocare/<str:cod>/", views.deblocare, name="deblocare"),
 ]

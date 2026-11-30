@@ -1,0 +1,7 @@
+Bună ziua, {{ utilizator.first_name|default:utilizator.username }}!
+
+Cineva a încercat de {{ nr }} ori, în mai puțin de {{ minute }} minute, să intre în contul dumneavoastră
+({{ utilizator.username }}) cu o parolă greșită. Dacă nu ați fost dumneavoastră, vă rugăm să vă schimbați parola:
+{{ link }}
+
+Magazin de electrocasnice mari

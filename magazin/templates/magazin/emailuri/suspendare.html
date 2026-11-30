@@ -1,0 +1,10 @@
+<html>
+<body style="font-family: Arial, sans-serif;">
+    <p>Bună ziua, {{ utilizator.first_name|default:utilizator.username }}!</p>
+    <p>Contul <b>{{ utilizator.username }}</b> a fost blocat temporar, pentru că s-a încercat de prea multe ori
+    logarea cu o parolă greșită.</p>
+    <p>Se deblochează automat pe {{ utilizator.suspendat_pana_la|date:"d.m.Y" }}, la ora {{ utilizator.suspendat_pana_la|date:"H:i" }}.</p>
+    {# linkul cu textul cerut de fișă; deschis, trimite mailul cu linkul de deblocare #}
+    <p>Dacă vreți să-l deblocați acum: <a href="{{ link }}">cere deblocare</a></p>
+</body>
+</html>

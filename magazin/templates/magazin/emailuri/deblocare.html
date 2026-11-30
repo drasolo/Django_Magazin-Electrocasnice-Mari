@@ -1,0 +1,7 @@
+<html>
+<body style="font-family: Arial, sans-serif;">
+    <p>Bună ziua, {{ utilizator.first_name|default:utilizator.username }}!</p>
+    <p>Pentru deblocarea contului <b>{{ utilizator.username }}</b>, dați click pe link (merge o singură dată):</p>
+    <p><a href="{{ link }}">deblochează contul</a></p>
+</body>
+</html>

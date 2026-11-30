@@ -1,0 +1,6 @@
+Bună ziua, {{ utilizator.first_name|default:utilizator.username }}!
+
+Pentru deblocarea contului {{ utilizator.username }}, deschideți linkul (merge o singură dată):
+{{ link }}
+
+Magazin de electrocasnice mari

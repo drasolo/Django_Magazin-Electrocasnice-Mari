@@ -1,6 +1,9 @@
 import json
+import logging
 import re
-from email.message import MIMEPart
+import smtplib
+from datetime import timedelta
+from email.mime.image import MIMEImage
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
@@ -10,7 +13,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.core.mail import EmailMultiAlternatives
+from django.core.mail import EmailMultiAlternatives, send_mass_mail
 from django.core.paginator import Paginator
 from django.db import models
 from django.http import Http404
@@ -21,9 +24,30 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.utils.html import escape
 
-from .forms import ContactForm, EditareDateForm, FiltruProduseForm, InregistrareForm, LoginForm, ProdusForm, salveaza_profil
-from .models import Categorie, Departament, Produs, TipMesaj, Utilizator
+from .forms import (
+    ContactForm,
+    EditareDateForm,
+    FiltruProduseForm,
+    InregistrareForm,
+    LoginForm,
+    OfertaForm,
+    ProdusForm,
+    salveaza_profil,
+)
+from .models import Categorie, Departament, Oferta, Produs, TipMesaj, Utilizator, Vizualizare
+from .securitate import (
+    deblocheaza,
+    login_esuat,
+    login_reusit,
+    sterge_incercari_vechi,
+    trimite_mail_admini,
+    trimite_mail_deblocare,
+    verifica_suspendarea,
+)
 from .validatori import genereaza_cod_cerere, varsta
+
+# Loggerul aplicației, configurat în LOGGING din settings.py (Cursul 7, slide-ul 35)
+logger = logging.getLogger("magazin")
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
 LUNI = [
@@ -261,8 +285,55 @@ def servicii(request):
     return in_lucru(request, "Servicii")
 
 
+def destinatari_oferta(categorie):
+    """E-mailurile utilizatorilor cu minim K_VIZUALIZARI_OFERTA vizualizări la produse din categorie."""
+    destinatari = []
+    for utilizator in Utilizator.objects.filter(email_confirmat=True):
+        if utilizator.vizualizari.filter(produs__categorie=categorie).count() >= settings.K_VIZUALIZARI_OFERTA:
+            destinatari.append(utilizator.email)
+    return destinatari
+
+
 def promotii(request):
-    return in_lucru(request, "Promoții")
+    """Laboratorul 7, Task 2: /promotii salvează o ofertă nouă și trimite mailurile ei, pe categorii,
+    printr-un singur send_mass_mail (Cursul 7, slide-urile 21-23). Doar pentru administratori."""
+    if not request.user.is_staff:
+        messages.error(request, "Ofertele se trimit doar de administratori. Logați-vă cu un cont de administrator.")
+        return redirect("login")
+    if request.method == "POST":
+        form = OfertaForm(request.POST)
+        if form.is_valid():
+            date_form = form.cleaned_data
+            oferta = Oferta.objects.create(
+                nume=date_form["nume"],
+                data_expirare=timezone.localdate() + timedelta(days=date_form["zile"]),
+                procent_reducere=date_form["procent_reducere"],
+                cod_oferta=date_form["cod_oferta"],
+            )
+            oferta.categorii.set(date_form["categorii"])
+
+            # Câte un tuplu (subiect, mesaj, expeditor, destinatari) pentru fiecare categorie: utilizatorii
+            # sunt grupați pe categorii, iar cine e eligibil la două categorii primește două mailuri.
+            mailuri = []
+            for categorie in date_form["categorii"]:
+                destinatari = destinatari_oferta(categorie)
+                if not destinatari:
+                    continue
+                text = render_to_string(settings.TEMPLATE_OFERTA_PE_CATEGORIE[categorie.nume], {
+                    "subiect": date_form["subiect"],
+                    "mesaj": date_form["mesaj"],
+                    "oferta": oferta,
+                    "categorie": categorie,
+                })
+                mailuri.append((date_form["subiect"], text, settings.DEFAULT_FROM_EMAIL, destinatari))
+            # o singură comandă pentru toate mailurile, pe o singură conexiune
+            trimise = send_mass_mail(mailuri) if mailuri else 0
+            logger.info(f"Oferta {oferta.nume}: {trimise} mailuri trimise pentru {len(mailuri)} categorii")
+            messages.success(request, f"Oferta „{oferta.nume}” a fost salvată. Mailuri trimise: {trimise}.")
+            return redirect("promotii")
+    else:
+        form = OfertaForm()
+    return render(request, "magazin/promotii.html", {"form": form, "oferte": Oferta.objects.all()[:5], "k": settings.K_VIZUALIZARI_OFERTA})
 
 
 def cos_virtual(request):
@@ -284,6 +355,8 @@ COLOANE_SORTARE = {
 
 def eroare(request, mesaj):
     """Pagina de eroare pentru un produs sau o categorie care nu există (cod 404)."""
+    # WARNING: un link stricat sau o adresă scrisă greșit; pagina merge, dar cineva a cerut ceva ce nu există
+    logger.warning(f"Pagină inexistentă: {request.path} ({mesaj})")
     return render(request, "magazin/eroare.html", {"mesaj": mesaj}, status=404)
 
 
@@ -320,6 +393,8 @@ def lista_produse(request, produse, categorie=None):
                 messages.warning(request, "Ați schimbat numărul de produse pe pagină: e posibil să fi sărit peste unele "
                                           "produse sau să le vedeți din nou pe cele deja vizualizate.")
             messages.debug(request, f"Filtrele au lăsat {produse.count()} produse.")
+            # DEBUG: ce filtre au venit și câte produse au rămas, ca să urmărim filtrarea la depanare
+            logger.debug(f"Filtrare pe {request.path}: {dict(request.GET.lists())} -> {produse.count()} produse")
         else:
             messages.error(request, "Filtrele au erori, așa că se văd toate produsele. Corectați câmpurile marcate.")
 
@@ -423,6 +498,15 @@ def produs(request, id):
     except Produs.DoesNotExist:
         return eroare(request, f"Nu există produsul cu id-ul {id}.")
 
+    # Laboratorul 7, Task 2: o vizualizare se salvează doar aici, pe pagina proprie a produsului,
+    # și doar pentru un utilizator logat (altfel n-avem cui s-o atribuim)
+    if request.user.is_authenticated:
+        Vizualizare.objects.create(utilizator=request.user, produs=prod)
+        # se păstrează doar ultimele N; dacă s-au depășit, se șterge cea mai veche
+        vizualizari = Vizualizare.objects.filter(utilizator=request.user).order_by("data", "id")
+        if vizualizari.count() > settings.N_VIZUALIZARI:
+            vizualizari.first().delete()
+
     # K produse alese aleator din aceeași categorie. order_by("?") amestecă rândurile în SQL.
     similare = (
         Produs.objects.filter(categorie=prod.categorie)
@@ -515,11 +599,25 @@ def contact(request):
         # request.FILES aduce imaginile încărcate
         form = ContactForm(request.POST, request.FILES)
         if form.is_valid():
-            fisier = salveaza_mesaj(request, form.cleaned_data)
-            messages.success(request, "Mesajul a fost trimis. Vă răspundem în curând.")
-            messages.debug(request, f"Mesajul a fost salvat în {fisier.parent.name}/{fisier.name}.")
-            return redirect("contact")
-        messages.error(request, "Mesajul nu a fost trimis: corectați câmpurile marcate.")
+            try:
+                fisier = salveaza_mesaj(request, form.cleaned_data)
+            except OSError as e:
+                # CRITICAL: mesajul clientului nu s-a putut scrie pe disc, deci s-ar pierde; trebuie intervenit imediat
+                logger.critical(f"Mesajul de contact de la {form.cleaned_data['email']} nu s-a putut salva: {e}")
+                # Laboratorul 7, Task 3: zona din try/except trimite eroarea administratorilor (motivul e în Doc)
+                trimite_mail_admini(
+                    "Un mesaj de contact nu s-a putut salva",
+                    f"Mesajul trimis de {form.cleaned_data['email']} (subiect: {form.cleaned_data['subiect']}, "
+                    f"departament: {form.cleaned_data['departament']}) nu a fost salvat în Mesaje_nerezolvate.",
+                    eroare=f"{type(e).__name__}: {e}",
+                )
+                messages.error(request, "Mesajul nu a putut fi salvat. Încercați din nou mai târziu.")
+            else:
+                messages.success(request, "Mesajul a fost trimis. Vă răspundem în curând.")
+                messages.debug(request, f"Mesajul a fost salvat în {fisier.parent.name}/{fisier.name}.")
+                return redirect("contact")
+        else:
+            messages.error(request, "Mesajul nu a fost trimis: corectați câmpurile marcate.")
     else:
         form = ContactForm(initial={"cod_cerere": genereaza_cod_cerere()})
 
@@ -554,10 +652,21 @@ def mesaje(request):
                 prefix += "-" + luna.zfill(2)
             if zi:
                 prefix += "-" + zi.zfill(2)
-            folder = folder_departament(departament)
-            for fisier in sorted(folder.glob("mesaj_*.json"), reverse=True):
-                with open(fisier, encoding="utf-8") as f:
-                    date_mesaj = json.load(f)
+            try:
+                fisiere = sorted(folder_departament(departament).glob("mesaj_*.json"), reverse=True)
+            except OSError as e:
+                # CRITICAL: folderul cu mesajele departamentului nu poate fi citit sau creat; nimeni nu le mai vede
+                logger.critical(f"Folderul mesajelor pentru {departament} nu poate fi folosit: {e}")
+                erori.append("Mesajele nu pot fi citite acum.")
+                fisiere = []
+            for fisier in fisiere:
+                try:
+                    with open(fisier, encoding="utf-8") as f:
+                        date_mesaj = json.load(f)
+                except json.JSONDecodeError as e:
+                    # ERROR: un fișier de mesaj stricat; îl sărim, dar trebuie reparat, altfel mesajul nu apare
+                    logger.error(f"Fișierul {fisier.name} din {departament} nu e un JSON valid: {e}")
+                    continue
                 if date_mesaj.get("data_sosire", "").startswith(prefix):
                     lista.append({"fisier": fisier.name, "date": date_mesaj})
 
@@ -624,13 +733,25 @@ def inregistrare(request):
         if form.is_valid():
             utilizator = form.save()
             salveaza_profil(utilizator, form.cleaned_data)  # rândul din Profil, doar dacă e completat ceva
-            trimite_mail_confirmare(request, utilizator)
-            messages.success(
-                request,
-                f"Contul {utilizator.username} a fost creat. V-am trimis un e-mail la {utilizator.email}: "
-                "dați click pe linkul din el ca să vă confirmați adresa, apoi vă puteți autentifica.",
-            )
+            # INFO: un cont nou e o activitate de bază a site-ului, utilă de urmărit
+            logger.info(f"Cont nou: {utilizator.username} ({utilizator.email}), IP {request.ip}")
+            if trimite_mail_confirmare(request, utilizator):
+                messages.success(
+                    request,
+                    f"Contul {utilizator.username} a fost creat. V-am trimis un e-mail la {utilizator.email}: "
+                    "dați click pe linkul din el ca să vă confirmați adresa, apoi vă puteți autentifica.",
+                )
+            else:
+                messages.warning(request, f"Contul {utilizator.username} a fost creat, dar mailul de confirmare nu a "
+                                          "putut fi trimis. Încercați să vă logați: veți putea cere retrimiterea lui.")
             return redirect("login")
+        if form.has_error("username", code="admin"):
+            # Laboratorul 7, Task 3: cineva încearcă să-și facă un cont „admin”
+            trimite_mail_admini(
+                "cineva incearca sa ne preia site-ul",
+                f"Cineva a încercat să se înregistreze cu username-ul admin, de pe adresa de e-mail "
+                f"{request.POST.get('email', '')} (IP {request.ip}). Înregistrarea a fost refuzată.",
+            )
     else:
         form = InregistrareForm()
     return render(request, "magazin/inregistrare.html", {"form": form})
@@ -638,6 +759,7 @@ def inregistrare(request):
 
 def trimite_mail_confirmare(request, utilizator):
     """Laboratorul 7, Task 1: generează un cod nou și trimite e-mailul de bun venit cu linkul de confirmare.
+    Întoarce False dacă mailul n-a putut pleca.
 
     E-mailul are o variantă text și una HTML (EmailMultiAlternatives, Cursul 7 slide 16), iar sigla e
     atașată în mail și afișată prin cid:sigla (slide-ul 17), ca să apară și fără acces la serverul nostru.
@@ -646,6 +768,8 @@ def trimite_mail_confirmare(request, utilizator):
     utilizator.cod = get_random_string(16)
     utilizator.cod_generat_la = timezone.now()
     utilizator.save(update_fields=["cod", "cod_generat_la"])
+    # DEBUG: la depanare vedem ce cod a primit contul, fără să deschidem mailul
+    logger.debug(f"Cod de confirmare nou pentru {utilizator.username}: {utilizator.cod}")
 
     # Linkul complet, cu http://127.0.0.1:8000 în față, pentru că îl deschidem din clientul de e-mail
     link = request.build_absolute_uri(reverse("confirma_mail", args=[utilizator.cod]))
@@ -657,14 +781,26 @@ def trimite_mail_confirmare(request, utilizator):
     )
     mesaj.attach_alternative(render_to_string("magazin/emailuri/confirmare.html", context), "text/html")
 
-    # Sigla ca parte a mailului, cu Content-ID-ul <sigla>. Cursul folosește MIMEImage, care în Django 6.1
-    # dă un avertisment de învechire; MIMEPart face același lucru (imagine inline cu un cid).
-    sigla = MIMEPart()
+    # Sigla ca parte a mailului, cu Content-ID-ul <sigla>, exact ca pe Cursul 7, slide-ul 17
     with open(settings.BASE_DIR / "magazin" / "static" / "imagini" / "sigla.png", "rb") as f:
-        sigla.set_content(f.read(), maintype="image", subtype="png",
-                          disposition="inline", filename="sigla.png", cid="<sigla>")
+        sigla = MIMEImage(f.read())
+    sigla.add_header("Content-ID", "<sigla>")
+    sigla.add_header("Content-Disposition", "inline", filename="sigla.png")
     mesaj.attach(sigla)
-    mesaj.send()
+    try:
+        mesaj.send()
+    except (smtplib.SMTPException, OSError) as e:
+        # ERROR: serverul de mail nu răspunde sau refuză mailul; contul există, dar utilizatorul nu-l poate confirma
+        # (poate cere retrimiterea de la login)
+        logger.error(f"Mailul de confirmare pentru {utilizator.username} nu a plecat: {e}")
+        return False
+    return True
+
+
+def cod_expirat(utilizator):
+    """Linkul de confirmare e valabil VALABILITATE_COD_CONFIRMARE_ORE ore de la generarea codului."""
+    valabil_pana = utilizator.cod_generat_la + timedelta(hours=settings.VALABILITATE_COD_CONFIRMARE_ORE)
+    return timezone.now() > valabil_pana
 
 
 def confirma_mail(request, cod):
@@ -675,25 +811,80 @@ def confirma_mail(request, cod):
     # A doua oară pe același link: adresa e deja confirmată, nu mai schimbăm nimic
     deja_confirmat = utilizator.email_confirmat
     if not deja_confirmat:
+        if cod_expirat(utilizator):
+            # linkul nu mai confirmă nimic; pagina oferă butonul pentru un cod nou
+            return render(request, "magazin/confirma_mail.html", {"utilizator": utilizator, "expirat": True})
         utilizator.email_confirmat = True
         utilizator.save(update_fields=["email_confirmat"])
     return render(request, "magazin/confirma_mail.html",
                   {"utilizator": utilizator, "deja_confirmat": deja_confirmat})
 
 
-def login_view(request):
+def retrimite_confirmare(request):
+    """Butonul „Retrimite e-mailul de confirmare” (de la login sau de pe pagina unui link expirat):
+    un cod nou, cu încă 24 de ore de valabilitate, și mailul trimis din nou."""
     if request.method == "POST":
+        utilizator = Utilizator.objects.filter(username=request.POST.get("username", "")).first()
+        if utilizator is not None and not utilizator.email_confirmat:
+            trimite_mail_confirmare(request, utilizator)
+        # același mesaj și pentru un username inexistent, ca pagina să nu spună ce conturi există
+        messages.info(request, "Dacă acest cont are e-mailul neconfirmat, am trimis un mail nou de confirmare.")
+    return redirect("login")
+
+
+def login_view(request):
+    suspendat_pana_la = None
+    if request.method == "POST":
+        # Laboratorul 7, Task 3: încercările vechi se șterg, iar un cont suspendat nu se poate loga până la T
+        username = request.POST.get("username", "")
+        sterge_incercari_vechi(username)
+        suspendat_pana_la = verifica_suspendarea(Utilizator.objects.filter(username=username).first())
         form = LoginForm(data=request.POST, request=request)
-        if form.is_valid():
+        if suspendat_pana_la is not None:
+            pass  # nu verificăm parola: contul e suspendat temporar (mesajul e lângă formular)
+        elif form.is_valid():
             utilizator = form.get_user()
+            login_reusit(utilizator)  # contorul de încercări eșuate se resetează
             login(request, utilizator)
             # „ține-mă logat”: sesiunea durează o zi; altfel expiră la închiderea browserului (Cursul 6, slide 15)
             request.session.set_expiry(O_ZI if form.cleaned_data.get("ramane_logat") else 0)
             salveaza_profil_in_sesiune(request, utilizator)
+            # INFO: logările utilizatorilor (exemplul de pe Cursul 7, slide-ul 28)
+            logger.info(f"Login: {utilizator.username}, IP {request.ip}")
             return redirect("profil")
+        elif form.has_error("__all__", code="invalid_login"):
+            # WARNING: o încercare eșuată nu strică nimic, dar multe la rând pot fi cineva care ghicește parola
+            logger.warning(f"Login eșuat pentru „{username}”, IP {request.ip}")
+            suspendat_pana_la = login_esuat(request, username)
     else:
         form = LoginForm()
-    return render(request, "magazin/login.html", {"form": form})
+    # parola era corectă, dar e-mailul e neconfirmat: pagina arată și butonul de retrimitere
+    neconfirmat = form.has_error("__all__", code="email_neconfirmat")
+    return render(request, "magazin/login.html", {"form": form, "neconfirmat": neconfirmat, "suspendat_pana_la": suspendat_pana_la})
+
+
+def cere_deblocare(request):
+    """Laboratorul 7, Task 3: butonul de lângă formularul de login (POST) și linkul „cere deblocare”
+    din mailul de suspendare (GET) trimit mailul cu linkul de deblocare."""
+    username = request.POST.get("username") or request.GET.get("username", "")
+    utilizator = Utilizator.objects.filter(username=username).first()
+    if utilizator is not None and verifica_suspendarea(utilizator) is not None:
+        trimite_mail_deblocare(request, utilizator)
+    # același mesaj pentru orice username, ca pagina să nu spună ce conturi există sau sunt suspendate
+    messages.info(request, "Dacă acest cont e blocat temporar, am trimis pe e-mail un link de deblocare.")
+    return redirect("login")
+
+
+def deblocare(request, cod):
+    """Linkul de deblocare din mail: /deblocare/<cod>/. Merge o singură dată și doar cât contul e suspendat."""
+    utilizator = Utilizator.objects.filter(cod_deblocare=cod).first()
+    if utilizator is None or verifica_suspendarea(utilizator) is None:
+        # cod folosit deja, inexistent, sau contul s-a deblocat între timp (după T)
+        messages.error(request, "Linkul de deblocare nu mai e valabil.")
+    else:
+        deblocheaza(utilizator)
+        messages.success(request, "Contul a fost deblocat. Vă puteți loga.")
+    return redirect("login")
 
 
 def logout_view(request):

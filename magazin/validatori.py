@@ -53,6 +53,12 @@ def fara_caractere_speciale(text):
         raise ValidationError("Numele poate conține doar litere, cifre, spații, cratimă și punct.")
 
 
+def cod_oferta_valid(text):
+    """Codul unei oferte: litere mari și cifre, de exemplu VARA25 (laboratorul 7)."""
+    if not re.fullmatch(r"[A-Z0-9]+", text):
+        raise ValidationError("Codul ofertei conține doar litere mari și cifre, de exemplu VARA25.")
+
+
 def telefon_valid(text):
     """Telefon românesc: 07xxxxxxxx sau +407xxxxxxxx (laboratorul 6)."""
     if not re.fullmatch(r"(07|\+407)\d{8}", text):

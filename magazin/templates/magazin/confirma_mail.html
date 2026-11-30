@@ -3,7 +3,16 @@
 {% block titlu %}Confirmarea e-mailului{% endblock %}
 
 {% block continut %}
-{% if deja_confirmat %}
+{% if expirat %}
+{# Linkul are mai mult de 24 de ore (VALABILITATE_COD_CONFIRMARE_ORE din settings.py) #}
+<h1>Linkul de confirmare a expirat</h1>
+<p>Linkul trimis la {{ utilizator.email }} nu mai e valabil. Cereți un cod nou: primiți un mail cu un link nou.</p>
+<form class="formular" method="post" action="{% url 'retrimite_confirmare' %}">
+    {% csrf_token %}
+    <input type="hidden" name="username" value="{{ utilizator.username }}">
+    <div class="butoane"><button type="submit">Trimite-mi un cod nou</button></div>
+</form>
+{% elif deja_confirmat %}
 {# A doua vizită pe același link (laboratorul 7, Task 1) #}
 <h1>Adresa e deja confirmată</h1>
 <p>Adresa {{ utilizator.email }} a fost confirmată mai devreme. Nu mai trebuie să faceți nimic.</p>
@@ -18,5 +27,5 @@
     <li>să primiți pe e-mail ofertele pentru categoriile care vă interesează.</li>
 </ul>
 {% endif %}
-<p><a href="{% url 'profil' %}">Mergi la profil</a></p>
+{% if not expirat %}<p><a href="{% url 'profil' %}">Mergi la profil</a></p>{% endif %}
 {% endblock %}

@@ -1,0 +1,9 @@
+Bună ziua, {{ utilizator.first_name|default:utilizator.username }}!
+
+Contul {{ utilizator.username }} a fost blocat temporar, pentru că s-a încercat de prea multe ori logarea cu o parolă greșită.
+Se deblochează automat pe {{ utilizator.suspendat_pana_la|date:"d.m.Y" }}, la ora {{ utilizator.suspendat_pana_la|date:"H:i" }}.
+
+Dacă vreți să-l deblocați acum, cereți un link de deblocare (cere deblocare):
+{{ link }}
+
+Magazin de electrocasnice mari

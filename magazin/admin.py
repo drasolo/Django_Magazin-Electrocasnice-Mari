@@ -2,7 +2,7 @@ import csv
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.utils.html import format_html
 
@@ -120,7 +120,7 @@ class ProdusAdmin(AdminCuMesajeDinModel):
     inlines = [DocumentProdusInline]
     # auto_now_add face câmpul needitabil, deci adminul nu l-ar afișa; așa apare, doar de citit
     readonly_fields = ("data_adaugare",)
-    actions = ["exporta_csv", "exporta_json", "marcheaza_epuizat"]
+    actions = ["exporta_csv", "marcheaza_epuizat"]
 
     # Formularul are trei secțiuni. Ultima se poate închide și are doar câmpuri opționale.
     fieldsets = (
@@ -163,25 +163,6 @@ class ProdusAdmin(AdminCuMesajeDinModel):
         scriitor.writerow(["cod model", "nume", "categorie", "brand", "pret", "stoc", "taguri"])
         for p in queryset.select_related("categorie", "brand"):
             scriitor.writerow([p.cod_model, p.nume, p.categorie.nume, p.brand.nume, p.pret, p.stoc, ",".join(p.taguri)])
-        return raspuns
-
-    @admin.action(description="Exportă produsele selectate în JSON")
-    def exporta_json(self, request, queryset):
-        date = [
-            {
-                "cod_model": p.cod_model,
-                "nume": p.nume,
-                "categorie": p.categorie.nume,
-                "brand": p.brand.nume,
-                "pret": str(p.pret),  # Decimal nu se poate scrie direct în JSON
-                "stoc": p.stoc,
-                "taguri": p.taguri,
-            }
-            for p in queryset.select_related("categorie", "brand")
-        ]
-        # safe=False permite o listă (implicit JsonResponse acceptă doar dicționare)
-        raspuns = JsonResponse(date, safe=False, json_dumps_params={"ensure_ascii": False, "indent": 2})
-        raspuns["Content-Disposition"] = 'attachment; filename="produse.json"'
         return raspuns
 
     @admin.action(description="Marchează produsele selectate ca epuizate (stoc 0)")

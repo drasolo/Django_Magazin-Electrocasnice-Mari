@@ -81,6 +81,12 @@ def este_major(data_nasterii):
     return varsta(data_nasterii)[0] >= 18
 
 
+def major(data_nasterii):
+    """Validator pentru data nașterii din formularele contului: titularul are cel puțin 18 ani (laboratorul 6)."""
+    if not este_major(data_nasterii):
+        raise ValidationError("Contul se poate face doar de la 18 ani.")
+
+
 def data_din_cnp(cnp):
     """Data nașterii din CNP (cifrele 2-7, AALLZZ), sau None dacă nu e o dată reală.
 

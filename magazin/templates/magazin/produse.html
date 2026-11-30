@@ -14,57 +14,58 @@
 <h1>Toate produsele</h1>
 {% endif %}
 
-{# Formular GET: la trimitere, alegerile ajung în URL (?coloana=pret&sort=a). #}
-{# Tagurile active merg mai departe prin câmpuri ascunse, ca filtrarea să rămână. #}
-<form class="sortare" method="get">
-    <label>
-        Sortează după
-        <select name="coloana">
-            {% for cheie, eticheta in coloane_sortare %}
-            <option value="{{ cheie }}"{% if cheie == coloana %} selected{% endif %}>{{ eticheta }}</option>
-            {% endfor %}
+{# Un singur formular GET pentru sortare, filtre și afișare: la trimitere, toate alegerile ajung în URL #}
+{# (?coloana=pret&sort=a&brand=3&pe_pagina=12). Linkurile de paginare le păstrează cu {% querystring %}, #}
+{# iar trimiterea formularului începe de la prima pagină, pentru că „pagina” nu e un câmp al lui. #}
+<form class="formular-produse" method="get" novalidate>
+    <div class="sortare">
+        <label>
+            Sortează după
+            <select name="coloana">
+                {% for cheie, eticheta in coloane_sortare %}
+                <option value="{{ cheie }}"{% if cheie == coloana %} selected{% endif %}>{{ eticheta }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <select name="sort" aria-label="Sensul sortării">
+            <option value="a"{% if sens == "a" %} selected{% endif %}>crescător</option>
+            <option value="d"{% if sens == "d" %} selected{% endif %}>descrescător</option>
         </select>
-    </label>
-    <select name="sort" aria-label="Sensul sortării">
-        <option value="a"{% if sens == "a" %} selected{% endif %}>crescător</option>
-        <option value="d"{% if sens == "d" %} selected{% endif %}>descrescător</option>
-    </select>
+        <button type="submit">Sortează</button>
+    </div>
+    {% if eroare_sortare %}<p class="eroare">{{ eroare_sortare }}</p>{% endif %}
+    {# tagurile active (laboratorul 4) rămân la trimiterea formularului #}
     {% for tag in taguri_active %}
     <input type="hidden" name="tag" value="{{ tag }}">
     {% endfor %}
-    {# filtrele din formularul de mai jos rămân și ele (laboratorul 5) #}
-    {% campuri_ascunse "coloana" "sort" "pagina" "tag" %}
-    <button type="submit">Sortează</button>
-</form>
-{% if eroare_sortare %}<p class="eroare">{{ eroare_sortare }}</p>{% endif %}
+    {# categoria ascunsă de pe pagina unei categorii #}
+    {% for field in form.hidden_fields %}
+    {% if field.name != "pe_pagina_anterior" %}{{ field }}{% endif %}
+    {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+    {% endfor %}
+    {# valoarea curentă: la următoarea trimitere vedem dacă s-a schimbat (avertismentul de repaginare) #}
+    <input type="hidden" name="pe_pagina_anterior" value="{{ pe_pagina }}">
 
-{# Formularul de filtrare (laboratorul 5, Task 2): GET, deci filtrele ajung în URL #}
-<details class="filtre"{% if filtrat or form.errors %} open{% endif %}>
-    <summary>Filtre</summary>
-    <form class="formular formular-rand" method="get" novalidate>
-        {% for field in form.hidden_fields %}
-        {% if field.name != "pe_pagina_anterior" %}{{ field }}{% endif %}
-        {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
-        {% endfor %}
-        {# valoarea curentă: la următoarea trimitere vedem dacă s-a schimbat (avertismentul de repaginare) #}
-        <input type="hidden" name="pe_pagina_anterior" value="{{ pe_pagina }}">
-        {# sortarea și tagurile active rămân; pagina o luăm de la capăt #}
-        {% campuri_ascunse "pagina" "resetat" "pe_pagina_anterior" "nume" "cod_model" "pret_min" "pret_max" "categorie" "brand" "clasa_energetica" "culoare" "incorporabil" "capacitate_min" "garantie_min" "stoc_min" "latime_max" "inaltime_max" "adancime_max" "adaugat_dupa" "pe_pagina" "coloane" %}
-        {% for field in form.visible_fields %}
-        <div class="camp">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+    {# Filtrele (laboratorul 5, Task 2) #}
+    <details class="filtre"{% if filtrat or form.errors %} open{% endif %}>
+        <summary>Filtre</summary>
+        <div class="formular formular-rand">
+            {% for field in form.visible_fields %}
+            <div class="camp">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for eroare in field.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="butoane">
+                <button type="submit">Filtrează</button>
+                {# resetarea: aceeași pagină fără parametri, după confirmare #}
+                <a class="buton-secundar" href="{{ request.path }}?resetat=1"
+                   onclick="return confirm('Pierdeți filtrele deja puse. Continuați resetarea?')">Resetează filtrele</a>
+            </div>
         </div>
-        {% endfor %}
-        <div class="butoane">
-            <button type="submit">Filtrează</button>
-            {# resetarea: aceeași pagină fără parametri, după confirmare #}
-            <a class="buton-secundar" href="{{ request.path }}?resetat=1"
-               onclick="return confirm('Pierdeți filtrele deja puse. Continuați resetarea?')">Resetează filtrele</a>
-        </div>
-    </form>
-</details>
+    </details>
+</form>
 
 {% if taguri_active %}
 <div class="taguri-active">

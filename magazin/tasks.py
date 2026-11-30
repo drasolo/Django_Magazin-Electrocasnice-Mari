@@ -1,4 +1,4 @@
-"""Taskurile programate pentru prezenta ale aplicației (cursul 9). Le pornește ruleaza_taskuri.py."""
+"""Taskurile programate ale aplicației, cu modulul schedule (cursul 9). Le pornește ruleaza_taskuri.py."""
 import schedule
 import time
 import django

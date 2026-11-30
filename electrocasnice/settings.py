@@ -49,7 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # ArrayField (Produs.taguri) și GinIndex, specifice PostgreSQL
+    # ArrayField (Produs.taguri), specific PostgreSQL
     "django.contrib.postgres",
     "magazin.apps.MagazinConfig",
 ]
@@ -84,6 +84,8 @@ TEMPLATES = [
                 "magazin.ctx_processors.date_firma",
                 # Categoriile din meniu, citite din baza de date
                 "magazin.ctx_processors.categorii_meniu",
+                # Panoul de prezentare (ajutor de studiu): cerințele care se văd pe pagina curentă
+                "magazin.ctx_processors.panou_prezentare",
             ],
         },
     },
@@ -172,6 +174,8 @@ FIRMA = {
 STOC_MIN = 5
 # Câte produse se afișează pe o pagină (Paginator)
 PROD_PER_PAG = 6
+# K: câte produse din aceeași categorie apar pe pagina unui produs (laboratorul 4)
+K_PRODUSE_SIMILARE = 3
 
 
 # Utilizatori (laboratorul 6, Cursul 6 slide 36)

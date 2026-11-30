@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.db.models import Count
 
 from .models import Categorie
 
@@ -12,12 +11,27 @@ def date_firma(request):
 def categorii_meniu(request):
     """Categoriile din meniu, citite din tabel, ca să nu scriem linkurile de mână.
 
-    Apar doar categoriile care au produse. QuerySet-ul e leneș: interogarea rulează
-    doar în paginile care îl folosesc (baza.html), nu și în admin.
-    order_by e necesar: Django nu aplică Meta.ordering în interogările cu GROUP BY (Count).
+    Apar doar categoriile care au produse: produse__isnull=False trece prin relația inversă
+    (related_name="produse"), iar distinct() scoate categoria repetată pentru fiecare produs al ei.
+    QuerySet-ul e leneș: interogarea rulează doar în paginile care îl folosesc (baza.html).
     """
-    return {
-        "categorii_meniu": Categorie.objects.annotate(nr_produse=Count("produse"))
-        .filter(nr_produse__gt=0)
-        .order_by("nume")
-    }
+    return {"categorii_meniu": Categorie.objects.filter(produse__isnull=False).distinct()}
+
+
+def panou_prezentare(request):
+    """Ajutor de studiu, nu o cerință: cerințele care se văd pe pagina curentă, din registrul de cerințe,
+    pentru panoul de prezentare (panou_prezentare.html). Pagina se recunoaște după numele rutei."""
+    from .registru_cerinte import EroareAncora, cerinte_pe_pagina, unde
+
+    potrivire = request.resolver_match
+    if potrivire is None or not potrivire.url_name:
+        return {}
+    nume = f"{potrivire.namespace}:{potrivire.url_name}" if potrivire.namespace else potrivire.url_name
+    cerinte = []
+    for c in cerinte_pe_pagina(nume):
+        try:
+            linii = [f"{fisier.removeprefix('magazin/templates/magazin/')} {', '.join(str(n) for n, _ in l)}" for fisier, l in unde(c)]
+        except EroareAncora as e:
+            linii = [f"ancoră negăsită: {e}"]
+        cerinte.append({"cerinta": c, "linii": linii})
+    return {"panou_pagina": nume, "panou_cerinte": cerinte}

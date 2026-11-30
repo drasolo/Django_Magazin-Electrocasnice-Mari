@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.postgres.fields import ArrayField
-from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 from django.urls import reverse
 
@@ -248,7 +247,6 @@ class Produs(models.Model):
             models.Index(fields=["-data_adaugare"], name="produs_data_adaugare_idx"),
             # Filtrarea după taguri caută în interiorul vectorului. Pentru ArrayField,
             # PostgreSQL folosește un index GIN, nu unul obișnuit (B-tree).
-            GinIndex(fields=["taguri"], name="produs_taguri_gin_idx"),
         ]
 
     def __str__(self):

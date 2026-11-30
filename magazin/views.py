@@ -1,7 +1,6 @@
 import json
 import re
 from email.message import MIMEPart
-from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
@@ -13,6 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.mail import EmailMultiAlternatives
 from django.core.paginator import Paginator
+from django.db import models
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -21,7 +21,7 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.utils.html import escape
 
-from .forms import ContactForm, EditareDateForm, FiltruProduseForm, InregistrareForm, LoginForm, ProdusForm
+from .forms import ContactForm, EditareDateForm, FiltruProduseForm, InregistrareForm, LoginForm, ProdusForm, salveaza_profil
 from .models import Categorie, Departament, Produs, TipMesaj, Utilizator
 from .validatori import genereaza_cod_cerere, varsta
 
@@ -56,15 +56,15 @@ class Accesare:
 
     contor = 1  # id-ul următoarei accesări; e comun pentru toată clasa
 
-    def __init__(self, ip_client, url, parametri=None):
+    def __init__(self, ip_client, url, parametri={}):
         self.id = Accesare.contor
         Accesare.contor += 1
         self.ip_client = ip_client
         self.url = url  # fără query string: http://127.0.0.1:8000/magazin/info
-        # Implicit dicționar vid. Nu scriem parametri={} în antet, pentru că acel
-        # dicționar s-ar crea o singură dată și ar fi comun tuturor apelurilor.
+        # Implicit dicționar vid, cum cere fișa. Dicționarul din antet se creează o singură dată și e comun
+        # tuturor apelurilor fără parametri; nu e o problemă, pentru că nu îl modificăm niciodată.
         # Valorile sunt liste, ca în request.GET.lists(): {"iduri": ["2,3", "5"]}
-        self.parametri = parametri if parametri is not None else {}
+        self.parametri = parametri
         self.data = timezone.localtime()  # momentul creării, în ora României
 
     def lista_parametri(self):
@@ -142,20 +142,35 @@ def info(request):
     })
 
 
+def citeste_iduri(request, erori):
+    """?iduri=2,3&iduri=5 -> [2, 3, 5]. Parametrul poate apărea de mai multe ori (getlist),
+    iar fiecare valoare are id-uri separate prin virgulă. Bucățile care nu sunt numere ajung în erori."""
+    iduri = []
+    for valoare in request.GET.getlist("iduri"):
+        for bucata in valoare.split(","):
+            bucata = bucata.strip()
+            if bucata.isdigit():
+                iduri.append(int(bucata))
+            elif bucata:
+                erori.append(f'Id-ul "{bucata}" nu este un număr.')
+    return iduri
+
+
+def pagini_site():
+    """Toate paginile aplicației, din urls.py: "/", "/info", "/log" etc. Rutele cu parametri
+    (/produse/<id>, /accesare<id>) nu sunt pagini fixe, deci nu intră aici."""
+    from .urls import urlpatterns  # import în funcție: urls.py importă views.py
+
+    return ["/" + str(ruta.pattern) for ruta in urlpatterns if "<" not in str(ruta.pattern) and "^" not in str(ruta.pattern)]
+
+
 def log(request):
     erori = []
     selectie = accesari
 
     # ?iduri=2,3&iduri=5 alege accesările după id, în ordinea cerută.
     # Un id repetat apare o singură dată, doar dacă nu avem dubluri=true.
-    iduri_cerute = []
-    for valoare in request.GET.getlist("iduri"):
-        for bucata in valoare.split(","):
-            bucata = bucata.strip()
-            if bucata.isdigit():
-                iduri_cerute.append(int(bucata))
-            elif bucata:
-                erori.append(f'Id-ul "{bucata}" nu este un număr.')
+    iduri_cerute = citeste_iduri(request, erori)
     if iduri_cerute:
         dubluri = request.GET.get("dubluri", "false") == "true"
         dupa_id = {a.id: a for a in accesari}
@@ -199,9 +214,11 @@ def log(request):
                 erori.append(f'Accesările nu au proprietatea "{coloana}".')
     randuri = [[valoare_proprietate(a, c) for c in coloane] for a in selectie]
 
-    # Paginile cea mai accesată și cea mai puțin accesată, dintre cele accesate măcar o dată.
-    # most_common() le ordonează descrescător după numărul de accesări.
-    numarare = Counter(a.pagina() for a in accesari).most_common()
+    # Câte accesări are fiecare pagină. Pornim de la toate paginile site-ului cu 0, ca pagina cea mai
+    # puțin accesată să poată fi și una pe care n-a intrat nimeni (fișa: dintre toate paginile).
+    numar = {pagina: 0 for pagina in pagini_site()}
+    for a in accesari:
+        numar[a.pagina()] = numar.get(a.pagina(), 0) + 1
 
     return render(request, "magazin/log.html", {
         "selectie": selectie,
@@ -214,8 +231,8 @@ def log(request):
         "afiseaza_detalii": request.GET.get("accesari") == "detalii",
         "toate": accesari,
         "nume_parametri": list(request.GET.keys()),
-        "cea_mai_accesata": numarare[0][0],
-        "cea_mai_putin_accesata": numarare[-1][0],
+        "cea_mai_accesata": max(numar, key=numar.get),
+        "cea_mai_putin_accesata": min(numar, key=numar.get),
     })
 
 
@@ -254,6 +271,8 @@ def cos_virtual(request):
 
 # ---------- Produse și categorii (laboratorul 4) ----------
 
+# Pe câte coloane se afișează produsele, dacă formularul nu spune altceva
+COLOANE_IMPLICIT = 3
 # Coloanele după care se pot sorta produsele: valoarea din URL -> (eticheta, câmpul din model)
 COLOANE_SORTARE = {
     "data": ("data adăugării", "data_adaugare"),
@@ -261,8 +280,6 @@ COLOANE_SORTARE = {
     "nume": ("nume", "nume"),
     "stoc": ("stoc", "stoc"),
 }
-# Câte produse din aceeași categorie apar pe pagina unui produs
-K_PRODUSE_SIMILARE = 3
 
 
 def eroare(request, mesaj):
@@ -286,15 +303,18 @@ def lista_produse(request, produse, categorie=None):
     # Formularul de filtrare (laboratorul 5): e legat de request.GET doar dacă a fost trimis
     trimis = any(camp in request.GET for camp in FiltruProduseForm.base_fields)
     form = FiltruProduseForm(request.GET if trimis else None, categorie=categorie,
-                             initial={"pe_pagina": settings.PROD_PER_PAG, "coloane": 3})
-    pe_pagina, coloane = settings.PROD_PER_PAG, 3
+                             initial={"pe_pagina": settings.PROD_PER_PAG, "coloane": COLOANE_IMPLICIT})
+    pe_pagina, coloane = settings.PROD_PER_PAG, COLOANE_IMPLICIT
     if "resetat" in request.GET:
         messages.info(request, "Filtrele au fost resetate: se văd toate produsele.")
     if trimis:
         if form.is_valid():
             produse = filtreaza(produse, form.cleaned_data, request, categorie)
-            pe_pagina = form.cleaned_data["pe_pagina"] or settings.PROD_PER_PAG
-            coloane = form.cleaned_data["coloane"] or 3
+            # ChoiceField dă text ("12"); un câmp gol înseamnă valoarea implicită
+            if form.cleaned_data["pe_pagina"]:
+                pe_pagina = int(form.cleaned_data["pe_pagina"])
+            if form.cleaned_data["coloane"]:
+                coloane = int(form.cleaned_data["coloane"])
             anterior = form.cleaned_data["pe_pagina_anterior"]
             if anterior and anterior != pe_pagina:
                 messages.warning(request, "Ați schimbat numărul de produse pe pagină: e posibil să fi sărit peste unele "
@@ -373,6 +393,12 @@ def filtreaza(produse, f, request, categorie):
         produse = produse.filter(inaltime__lte=f["inaltime_max"])
     if f["adancime_max"] is not None:
         produse = produse.filter(adancime__lte=f["adancime_max"])
+    if f["serviciu"]:
+        produse = produse.filter(servicii=f["serviciu"])  # filtrul pe relația many-to-many
+    if f["imagine"] == "da":
+        produse = produse.exclude(imagine__isnull=True).exclude(imagine="")
+    elif f["imagine"] == "nu":
+        produse = produse.filter(models.Q(imagine__isnull=True) | models.Q(imagine=""))
     if f["adaugat_dupa"]:
         produse = produse.filter(data_adaugare__date__gte=f["adaugat_dupa"])
     return produse
@@ -401,7 +427,7 @@ def produs(request, id):
     similare = (
         Produs.objects.filter(categorie=prod.categorie)
         .exclude(id=prod.id)
-        .order_by("?")[:K_PRODUSE_SIMILARE]
+        .order_by("?")[:settings.K_PRODUSE_SIMILARE]
     )
     azi = timezone.localdate()
     return render(request, "magazin/produs.html", {
@@ -417,13 +443,20 @@ def produs(request, id):
 FOLDER_MESAJE = Path(__file__).resolve().parent / "Mesaje_nerezolvate"
 
 
+def creeaza_folder(folder):
+    """Creează folderul dacă nu există. mkdir dă FileExistsError pentru un folder existent, iar blocul try îl prinde."""
+    try:
+        folder.mkdir()
+    except FileExistsError:
+        pass
+
+
 def folder_departament(departament):
-    """Subfolderul unui departament. Dacă nu există, îl creăm (cu try, cum cere fișa)."""
-    for folder in (FOLDER_MESAJE, FOLDER_MESAJE / departament.nume):
-        try:
-            folder.mkdir()
-        except FileExistsError:
-            pass
+    """Folderul Mesaje_nerezolvate are câte un subfolder pentru fiecare departament din baza de date (fișa).
+    De fiecare dată când e nevoie de el, verificăm cu try că există toate și le creăm pe cele care lipsesc."""
+    creeaza_folder(FOLDER_MESAJE)
+    for dep in Departament.objects.all():
+        creeaza_folder(FOLDER_MESAJE / dep.nume)
     return FOLDER_MESAJE / departament.nume
 
 
@@ -445,25 +478,27 @@ def salveaza_mesaj(request, date):
     secunde = int(acum.timestamp())  # secunde de la 1 ianuarie 1970
     folder = folder_departament(departament)
 
-    # toate câmpurile formularului, fără confirmarea e-mailului; data nașterii devine vârsta
+    # Toate câmpurile formularului devin proprietăți în JSON, cu numele lor, fără confirmarea e-mailului.
+    # În locul datei nașterii se salvează vârsta (fișa), sub cheia „varsta”.
     mesaj = {}
     for camp, valoare in date.items():
-        if camp in ("confirmare_email", "data_nasterii") or camp.startswith("imagine"):
+        if camp == "confirmare_email":
+            continue
+        if camp == "data_nasterii":
+            mesaj["varsta"] = f"{ani} {'an' if ani == 1 else 'ani'} și {luni} {'lună' if luni == 1 else 'luni'}"
+            continue
+        if camp.startswith("imagine"):
+            # imaginea se salvează lângă fișierul JSON, iar în JSON intră numele fișierului (null dacă lipsește)
+            mesaj[camp] = None
+            if valoare:
+                mesaj[camp] = f"mesaj_{secunde}_{camp}{Path(valoare.name).suffix.lower()}"
+                with open(folder / mesaj[camp], "wb") as f:
+                    for bucata in valoare.chunks():
+                        f.write(bucata)
             continue
         mesaj[camp] = str(valoare) if isinstance(valoare, (TipMesaj, Departament)) else valoare
-    mesaj["varsta"] = f"{ani} {'an' if ani == 1 else 'ani'} și {luni} {'lună' if luni == 1 else 'luni'}"
     mesaj["mesaj"] = mesaj_html(date["mesaj"])
     mesaj["urgent"] = urgent
-    # imaginile se salvează lângă fișierul JSON, iar în JSON intră numele lor
-    mesaj["imagini"] = []
-    for i in (1, 2, 3):
-        imagine = date.get(f"imagine{i}")
-        if imagine:
-            nume_imagine = f"mesaj_{secunde}_imagine{i}{Path(imagine.name).suffix.lower()}"
-            with open(folder / nume_imagine, "wb") as f:
-                for bucata in imagine.chunks():
-                    f.write(bucata)
-            mesaj["imagini"].append(nume_imagine)
     # date despre expeditor
     mesaj["ip"] = request.ip
     mesaj["data_sosire"] = acum.strftime("%Y-%m-%d")
@@ -513,8 +548,12 @@ def mesaje(request):
         elif not all(p.isdigit() for p in (an, luna, zi) if p):
             erori.append("Anul, luna și ziua trebuie să fie numere.")
         else:
-            # data_sosire e AAAA-LL-ZZ, deci perioada cerută e un început al ei
-            prefix = "-".join(p.zfill(2) if i else p for i, p in enumerate((an, luna, zi)) if p)
+            # data_sosire e AAAA-LL-ZZ, deci perioada cerută e un început al ei: 2026, 2026-11 sau 2026-11-05
+            prefix = an
+            if luna:
+                prefix += "-" + luna.zfill(2)
+            if zi:
+                prefix += "-" + zi.zfill(2)
             folder = folder_departament(departament)
             for fisier in sorted(folder.glob("mesaj_*.json"), reverse=True):
                 with open(fisier, encoding="utf-8") as f:
@@ -584,6 +623,7 @@ def inregistrare(request):
         form = InregistrareForm(request.POST)
         if form.is_valid():
             utilizator = form.save()
+            salveaza_profil(utilizator, form.cleaned_data)  # rândul din Profil, doar dacă e completat ceva
             trimite_mail_confirmare(request, utilizator)
             messages.success(
                 request,
@@ -694,6 +734,7 @@ def editeaza_profil(request):
         form = EditareDateForm(request.POST, instance=request.user)
         if form.is_valid():
             utilizator = form.save()
+            salveaza_profil(utilizator, form.cleaned_data)  # Profilul se actualizează sau se creează pe loc
             salveaza_profil_in_sesiune(request, utilizator)  # sesiunea primește datele noi
             messages.success(request, "Datele au fost actualizate.")
             return redirect("profil")

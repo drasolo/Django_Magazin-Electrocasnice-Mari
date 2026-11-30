@@ -49,3 +49,9 @@
     </a>
 </div>
 {% endblock %}
+
+{# Panoul de prezentare (ajutor de studiu), același ca pe site #}
+{% block footer %}
+{{ block.super }}
+{% include "magazin/panou_prezentare.html" %}
+{% endblock %}

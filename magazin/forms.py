@@ -5,7 +5,7 @@ from datetime import date
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import Brand, Categorie, Departament, Produs, Profil, TipMesaj, Utilizator
+from .models import JUDETE, Brand, Categorie, Departament, Produs, Profil, ServiciuAditional, TipMesaj, Utilizator
 from .validatori import (
     cod_cerere_valid,
     cod_postal_valid,
@@ -17,6 +17,7 @@ from .validatori import (
     incepe_cu_litera_mare,
     incepe_cu_majuscula,
     majuscula_dupa_separator,
+    major,
     telefon_valid,
 )
 
@@ -78,24 +79,21 @@ class ContactForm(forms.Form):
         help_text="Format: 07xxxxxxxx sau +407xxxxxxxx.",
         error_messages={"max_length": "Telefonul are cel mult 13 caractere."},
     )
-    # (0.1) tipul mesajului și (0.3) departamentul: valorile vin din tabele; „neselectat” e opțiunea goală
+    # (0.1) tipul mesajului și (0.3) departamentul: valorile vin din tabele; „neselectat” e opțiunea goală.
+    # required=False, ca „neselectat” să ajungă la clean_tip_mesaj și clean_departament, unde îl verificăm (fișa).
     tip_mesaj = forms.ModelChoiceField(
         label="Tip mesaj",
         queryset=TipMesaj.objects.all(),
         empty_label="neselectat",
-        error_messages={
-            "required": "Alegeți tipul mesajului (nu poate rămâne „neselectat”).",
-            "invalid_choice": "Tipul de mesaj ales nu există.",
-        },
+        required=False,
+        error_messages={"invalid_choice": "Tipul de mesaj ales nu există."},
     )
     departament = forms.ModelChoiceField(
         label="Departament destinație",
         queryset=Departament.objects.all(),
         empty_label="neselectat",
-        error_messages={
-            "required": "Alegeți departamentul (nu poate rămâne „neselectat”).",
-            "invalid_choice": "Departamentul ales nu există.",
-        },
+        required=False,
+        error_messages={"invalid_choice": "Departamentul ales nu există."},
     )
     # (0.05) subiect
     subiect = forms.CharField(
@@ -155,6 +153,20 @@ class ContactForm(forms.Form):
         if lungi:
             raise forms.ValidationError(f"Cuvintele pot avea cel mult 15 caractere: {', '.join(lungi)}.")
         return mesaj
+
+    def clean_tip_mesaj(self):
+        # „neselectat” e opțiunea goală, deci ajunge aici ca None; o valoare care nu e în tabel
+        # a fost deja respinsă de ModelChoiceField (invalid_choice)
+        tip = self.cleaned_data["tip_mesaj"]
+        if tip is None:
+            raise forms.ValidationError("Alegeți tipul mesajului (nu poate rămâne „neselectat”).")
+        return tip
+
+    def clean_departament(self):
+        departament = self.cleaned_data["departament"]
+        if departament is None:
+            raise forms.ValidationError("Alegeți departamentul (nu poate rămâne „neselectat”).")
+        return departament
 
     def clean_cnp(self):
         cnp = self.cleaned_data["cnp"]
@@ -222,15 +234,17 @@ PRODUSE_PE_PAGINA = [6, 12, 18, 24]
 
 
 class FiltruProduseForm(forms.Form):
-    """Filtre pentru toate câmpurile produselor. Formularul e GET, deci filtrele ajung în URL, ca sortarea."""
+    """Filtre pentru toate câmpurile produselor. Formularul e GET, deci filtrele ajung în URL, ca sortarea.
+    Toate câmpurile sunt opționale: un câmp gol nu filtrează nimic."""
 
     nume = forms.CharField(
-        required=False,
-        max_length=100,
-        label="Numele conține",
+        required=False, max_length=100, label="Numele conține",
         error_messages={"max_length": "Textul căutat are cel mult 100 de caractere."},
     )
-    cod_model = forms.CharField(required=False, max_length=30, label="Codul modelului conține")
+    cod_model = forms.CharField(
+        required=False, max_length=30, label="Codul modelului conține",
+        error_messages={"max_length": "Codul modelului are cel mult 30 de caractere."},
+    )
     pret_min = forms.DecimalField(
         required=False, min_value=0, label="Preț minim (lei)",
         error_messages={"min_value": "Prețul minim nu poate fi negativ.", "invalid": "Prețul minim trebuie să fie un număr."},
@@ -251,40 +265,71 @@ class FiltruProduseForm(forms.Form):
     )
     clasa_energetica = forms.ChoiceField(
         required=False, label="Clasa energetică", choices=[("", "oricare")] + Produs.ClasaEnergetica.choices,
+        error_messages={"invalid_choice": "Clasa energetică e o literă între A și G."},
     )
-    culoare = forms.ChoiceField(required=False, choices=[("", "oricare")] + Produs.Culoare.choices)
-    incorporabil = forms.ChoiceField(required=False, label="Încorporabil", choices=[("", "oricare"), ("da", "da"), ("nu", "nu")])
-    capacitate_min = forms.IntegerField(required=False, min_value=0, label="Capacitate minimă",
-                                        error_messages={"min_value": "Capacitatea nu poate fi negativă."})
-    garantie_min = forms.IntegerField(required=False, min_value=0, label="Garanție minimă (luni)",
-                                      error_messages={"min_value": "Garanția nu poate fi negativă."})
-    stoc_min = forms.IntegerField(required=False, min_value=0, label="Stoc minim (bucăți)",
-                                  error_messages={"min_value": "Stocul nu poate fi negativ."})
-    latime_max = forms.IntegerField(required=False, min_value=1, label="Lățime maximă (mm)",
-                                    error_messages={"min_value": "Lățimea trebuie să fie pozitivă."})
-    inaltime_max = forms.IntegerField(required=False, min_value=1, label="Înălțime maximă (mm)",
-                                      error_messages={"min_value": "Înălțimea trebuie să fie pozitivă."})
-    adancime_max = forms.IntegerField(required=False, min_value=1, label="Adâncime maximă (mm)",
-                                      error_messages={"min_value": "Adâncimea trebuie să fie pozitivă."})
-    adaugat_dupa = forms.DateField(required=False, label="Adăugat după", widget=forms.DateInput(attrs={"type": "date"}),
-                                   error_messages={"invalid": "Data nu e validă."})
-    # afișarea: câte produse pe pagină și pe câte coloane
-    # opționale: dacă lipsesc din URL (de exemplu un link cu ?brand=3), se folosesc valorile implicite
-    pe_pagina = forms.TypedChoiceField(
-        label="Produse pe pagină", coerce=int, required=False, empty_value=None,
-        choices=[(n, n) for n in PRODUSE_PE_PAGINA],
+    culoare = forms.ChoiceField(
+        required=False, choices=[("", "oricare")] + Produs.Culoare.choices,
+        error_messages={"invalid_choice": "Alegeți o culoare din listă."},
+    )
+    incorporabil = forms.ChoiceField(
+        required=False, label="Încorporabil", choices=[("", "oricare"), ("da", "da"), ("nu", "nu")],
+        error_messages={"invalid_choice": "Alegeți da sau nu."},
+    )
+    capacitate_min = forms.IntegerField(
+        required=False, min_value=0, label="Capacitate minimă",
+        error_messages={"min_value": "Capacitatea nu poate fi negativă.", "invalid": "Capacitatea e un număr întreg."},
+    )
+    garantie_min = forms.IntegerField(
+        required=False, min_value=0, label="Garanție minimă (luni)",
+        error_messages={"min_value": "Garanția nu poate fi negativă.", "invalid": "Garanția e un număr întreg de luni."},
+    )
+    stoc_min = forms.IntegerField(
+        required=False, min_value=0, label="Stoc minim (bucăți)",
+        error_messages={"min_value": "Stocul nu poate fi negativ.", "invalid": "Stocul e un număr întreg de bucăți."},
+    )
+    latime_max = forms.IntegerField(
+        required=False, min_value=1, label="Lățime maximă (mm)",
+        error_messages={"min_value": "Lățimea trebuie să fie pozitivă.", "invalid": "Lățimea e un număr întreg de milimetri."},
+    )
+    inaltime_max = forms.IntegerField(
+        required=False, min_value=1, label="Înălțime maximă (mm)",
+        error_messages={"min_value": "Înălțimea trebuie să fie pozitivă.", "invalid": "Înălțimea e un număr întreg de milimetri."},
+    )
+    adancime_max = forms.IntegerField(
+        required=False, min_value=1, label="Adâncime maximă (mm)",
+        error_messages={"min_value": "Adâncimea trebuie să fie pozitivă.", "invalid": "Adâncimea e un număr întreg de milimetri."},
+    )
+    # serviciile: relația many-to-many; rămân produsele care oferă serviciul ales
+    serviciu = forms.ModelChoiceField(
+        queryset=ServiciuAditional.objects.all(), required=False, empty_label="oricare", label="Oferă serviciul",
+        error_messages={"invalid_choice": "Serviciul ales nu există."},
+    )
+    imagine = forms.ChoiceField(
+        required=False, label="Imagine", choices=[("", "oricare"), ("da", "cu imagine"), ("nu", "fără imagine")],
+        error_messages={"invalid_choice": "Alegeți cu imagine sau fără imagine."},
+    )
+    adaugat_dupa = forms.DateField(
+        required=False, label="Adăugat după", widget=forms.DateInput(attrs={"type": "date"}),
+        error_messages={"invalid": "Data nu e validă."},
+    )
+    # afișarea: câte produse pe pagină și pe câte coloane (ChoiceField, cum scrie în fișă).
+    # Valorile vin ca text ("12"); view-ul le transformă în numere cu int().
+    pe_pagina = forms.ChoiceField(
+        label="Produse pe pagină", required=False, choices=[(n, n) for n in PRODUSE_PE_PAGINA],
         error_messages={"invalid_choice": "Alegeți 6, 12, 18 sau 24 de produse pe pagină."},
     )
-    coloane = forms.TypedChoiceField(
-        label="Coloane", coerce=int, required=False, empty_value=None, choices=[(3, 3), (2, 2), (1, 1)],
+    coloane = forms.ChoiceField(
+        label="Coloane", required=False, choices=[(3, 3), (2, 2), (1, 1)],
         error_messages={"invalid_choice": "Alegeți 1, 2 sau 3 coloane."},
     )
     # valoarea anterioară a lui pe_pagina, ca să observăm când utilizatorul o schimbă
-    pe_pagina_anterior = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    pe_pagina_anterior = forms.IntegerField(
+        required=False, widget=forms.HiddenInput,
+        error_messages={"invalid": "Valoarea anterioară a numărului de produse pe pagină nu e un număr."},
+    )
 
     def __init__(self, *args, categorie=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.categorie_pagina = categorie
         if categorie is not None:
             # Pe pagina unei categorii: câmpul e setat la ea, ascuns și readonly
             self.fields["categorie"].widget = forms.HiddenInput(attrs={"readonly": True})
@@ -302,7 +347,7 @@ class FiltruProduseForm(forms.Form):
         cod = self.cleaned_data["cod_model"]
         if cod and not re.fullmatch(r"[A-Za-z0-9-]+", cod):
             raise forms.ValidationError("Codul modelului conține doar litere, cifre și cratimă (de exemplu FR-BO).")
-        return cod.upper()
+        return cod
 
     def clean_adaugat_dupa(self):
         data = self.cleaned_data["adaugat_dupa"]
@@ -436,68 +481,64 @@ class ProdusForm(forms.ModelForm):
 # ---------- Laboratorul 6: înregistrarea, login-ul, datele contului ----------
 
 
-class CampuriProfil(forms.Form):
-    """Câmpurile opționale din Profil, comune formularului de înregistrare și celui de editare."""
+# Mesajul comun al câmpurilor obligatorii din formularele contului
+OBLIGATORIU = {"required": "Câmpul este obligatoriu."}
+JUDETE_FORMULAR = [("", "alegeți județul")] + [(j, j) for j in JUDETE]
 
-    strada = forms.CharField(label="Stradă", max_length=100, required=False)
+
+def verifica_email_unic(email, utilizator=None):
+    """Un e-mail poate fi al unui singur cont. La editare, contul propriu (utilizator) nu se pune la socoteală.
+    O folosesc clean_email din ambele formulare, ca regula să fie scrisă o singură dată."""
+    conturi = Utilizator.objects.filter(email__iexact=email)
+    if utilizator is not None:
+        conturi = conturi.exclude(id=utilizator.id)
+    if conturi.exists():
+        raise forms.ValidationError("Există deja un cont cu acest e-mail.")
+    return email
+
+
+def salveaza_profil(utilizator, date_form):
+    """Câmpurile din Profil (opționale), după un formular de cont valid (îl apelează view-urile). Dacă profilul există, se actualizează; dacă nu, se creează
+    doar când e completat măcar un câmp, ca un utilizator fără profil să nu aibă rând în tabel (fișa)."""
+    date_profil = {camp: date_form.get(camp) or None for camp in ("strada", "cod_postal", "ocupatie")}
+    if hasattr(utilizator, "profil"):
+        for camp, valoare in date_profil.items():
+            setattr(utilizator.profil, camp, valoare)
+        utilizator.profil.save()
+    elif any(date_profil.values()):
+        Profil.objects.create(utilizator=utilizator, **date_profil)
+
+
+class InregistrareForm(UserCreationForm):
+    """Înregistrarea (Cursul 6, slide-urile 20-26): câmpurile utilizatorului, obligatorii aici
+    (în model admit null, pentru superuserul creat cu createsuperuser), plus cele opționale din Profil."""
+
+    first_name = forms.CharField(label="Prenume", max_length=150, error_messages=OBLIGATORIU,
+                                 validators=[incepe_cu_majuscula, majuscula_dupa_separator])
+    last_name = forms.CharField(label="Nume", max_length=150, error_messages=OBLIGATORIU,
+                                validators=[incepe_cu_majuscula, majuscula_dupa_separator])
+    email = forms.EmailField(label="E-mail", error_messages={**OBLIGATORIU, "invalid": "Introduceți o adresă de e-mail validă."})
+    # validările pe câmpurile noi (minim 3 din 5): telefonul, data nașterii, codul poștal
+    telefon = forms.CharField(max_length=15, validators=[telefon_valid], help_text="Format: 07xxxxxxxx sau +407xxxxxxxx.",
+                              error_messages={**OBLIGATORIU, "max_length": "Telefonul are cel mult 15 caractere."})
+    data_nasterii = forms.DateField(label="Data nașterii", widget=forms.DateInput(attrs={"type": "date"}), validators=[major],
+                                    error_messages={**OBLIGATORIU, "invalid": "Data nașterii nu e validă."})
+    judet = forms.ChoiceField(label="Județ", choices=JUDETE_FORMULAR,
+                              error_messages={**OBLIGATORIU, "invalid_choice": "Alegeți un județ din listă."})
+    # câmpurile din Profil, opționale
+    strada = forms.CharField(label="Stradă", max_length=100, required=False,
+                             error_messages={"max_length": "Strada are cel mult 100 de caractere."})
     cod_postal = forms.CharField(label="Cod poștal", max_length=6, required=False, validators=[cod_postal_valid],
                                  error_messages={"max_length": "Codul poștal are exact 6 cifre."})
-    ocupatie = forms.CharField(label="Ocupație", max_length=50, required=False)
-
-    CAMPURI_PROFIL = ("strada", "cod_postal", "ocupatie")
-
-    def pregateste_campurile_contului(self):
-        """Câmpurile noi ale utilizatorului devin obligatorii în formular și primesc validările lor.
-        (În model admit null, pentru superuserul creat cu createsuperuser.)"""
-        for camp in ("first_name", "last_name", "email", "telefon", "data_nasterii", "judet"):
-            self.fields[camp].required = True
-            self.fields[camp].error_messages["required"] = "Câmpul este obligatoriu."
-        self.fields["first_name"].label = "Prenume"
-        self.fields["last_name"].label = "Nume"
-        self.fields["first_name"].validators += [incepe_cu_majuscula, majuscula_dupa_separator]
-        self.fields["last_name"].validators += [incepe_cu_majuscula, majuscula_dupa_separator]
-        self.fields["telefon"].validators.append(telefon_valid)
-        self.fields["data_nasterii"].widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
-
-    def clean_data_nasterii(self):
-        data = self.cleaned_data["data_nasterii"]
-        if data and not este_major(data):
-            raise forms.ValidationError("Contul se poate face doar de la 18 ani.")
-        return data
-
-    def salveaza_profilul(self, utilizator):
-        """Profilul se creează doar dacă e completat măcar un câmp; dacă există, se actualizează."""
-        date_profil = {camp: self.cleaned_data.get(camp) or None for camp in self.CAMPURI_PROFIL}
-        if hasattr(utilizator, "profil"):
-            for camp, valoare in date_profil.items():
-                setattr(utilizator.profil, camp, valoare)
-            utilizator.profil.save()
-        elif any(date_profil.values()):
-            Profil.objects.create(utilizator=utilizator, **date_profil)
-
-
-class InregistrareForm(CampuriProfil, UserCreationForm):
-    """Înregistrarea (Cursul 6, slide-urile 23-25): câmpurile contului plus cele opționale din Profil."""
+    ocupatie = forms.CharField(label="Ocupație", max_length=50, required=False,
+                               error_messages={"max_length": "Ocupația are cel mult 50 de caractere."})
 
     class Meta(UserCreationForm.Meta):
         model = Utilizator
         fields = ("username", "first_name", "last_name", "email", "telefon", "data_nasterii", "judet")
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.pregateste_campurile_contului()
-
     def clean_email(self):
-        email = self.cleaned_data["email"]
-        if Utilizator.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Există deja un cont cu acest e-mail.")
-        return email
-
-    def save(self, commit=True):
-        utilizator = super().save(commit=commit)
-        if commit:
-            self.salveaza_profilul(utilizator)
-        return utilizator
+        return verifica_email_unic(self.cleaned_data["email"])
 
 
 class LoginForm(AuthenticationForm):
@@ -510,8 +551,27 @@ class LoginForm(AuthenticationForm):
     }
 
 
-class EditareDateForm(CampuriProfil, forms.ModelForm):
-    """Schimbarea datelor contului și ale profilului (Profilul se creează pe loc dacă lipsește)."""
+class EditareDateForm(forms.ModelForm):
+    """Schimbarea datelor contului și ale profilului. Profilul se creează pe loc dacă lipsește."""
+
+    first_name = forms.CharField(label="Prenume", max_length=150, error_messages=OBLIGATORIU,
+                                 validators=[incepe_cu_majuscula, majuscula_dupa_separator])
+    last_name = forms.CharField(label="Nume", max_length=150, error_messages=OBLIGATORIU,
+                                validators=[incepe_cu_majuscula, majuscula_dupa_separator])
+    email = forms.EmailField(label="E-mail", error_messages={**OBLIGATORIU, "invalid": "Introduceți o adresă de e-mail validă."})
+    telefon = forms.CharField(max_length=15, validators=[telefon_valid], help_text="Format: 07xxxxxxxx sau +407xxxxxxxx.",
+                              error_messages={**OBLIGATORIU, "max_length": "Telefonul are cel mult 15 caractere."})
+    # format: valoarea existentă apare în calendarul HTML, care cere AAAA-LL-ZZ
+    data_nasterii = forms.DateField(label="Data nașterii", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                                    validators=[major], error_messages={**OBLIGATORIU, "invalid": "Data nașterii nu e validă."})
+    judet = forms.ChoiceField(label="Județ", choices=JUDETE_FORMULAR,
+                              error_messages={**OBLIGATORIU, "invalid_choice": "Alegeți un județ din listă."})
+    strada = forms.CharField(label="Stradă", max_length=100, required=False,
+                             error_messages={"max_length": "Strada are cel mult 100 de caractere."})
+    cod_postal = forms.CharField(label="Cod poștal", max_length=6, required=False, validators=[cod_postal_valid],
+                                 error_messages={"max_length": "Codul poștal are exact 6 cifre."})
+    ocupatie = forms.CharField(label="Ocupație", max_length=50, required=False,
+                               error_messages={"max_length": "Ocupația are cel mult 50 de caractere."})
 
     class Meta:
         model = Utilizator
@@ -519,20 +579,10 @@ class EditareDateForm(CampuriProfil, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.pregateste_campurile_contului()
+        # câmpurile din Profil nu sunt în model, deci valorile lor existente le punem noi
         profil = getattr(self.instance, "profil", None)
         if profil is not None:
-            for camp in self.CAMPURI_PROFIL:
-                self.initial[camp] = getattr(profil, camp)
+            self.initial.update(strada=profil.strada, cod_postal=profil.cod_postal, ocupatie=profil.ocupatie)
 
     def clean_email(self):
-        email = self.cleaned_data["email"]
-        if Utilizator.objects.filter(email__iexact=email).exclude(id=self.instance.id).exists():
-            raise forms.ValidationError("Există deja un cont cu acest e-mail.")
-        return email
-
-    def save(self, commit=True):
-        utilizator = super().save(commit=commit)
-        if commit:
-            self.salveaza_profilul(utilizator)
-        return utilizator
+        return verifica_email_unic(self.cleaned_data["email"], self.instance)

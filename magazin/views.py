@@ -10,13 +10,15 @@ from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth import login, logout, update_session_auth_hash, user_logged_out
+from django.contrib.auth.models import Permission
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.mail import EmailMultiAlternatives, send_mass_mail
 from django.core.paginator import Paginator
+from django.dispatch import receiver
 from django.db import models
-from django.http import Http404
+from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -158,7 +160,15 @@ def index(request):
     return render(request, "magazin/index.html")
 
 
+def e_administrator_site(utilizator):
+    """Laboratorul 8, Task 2: doar grupul Administratori_site deschide /log și /info (Cursul 8, slide-ul 19)."""
+    return utilizator.is_authenticated and utilizator.groups.filter(name="Administratori_site").exists()
+
+
 def info(request):
+    if not e_administrator_site(request.user):
+        return pagina_403(request, titlu="Eroare acces pagină",
+                          mesaj_personalizat="Doar administratorii site-ului pot vedea informațiile despre server.")
     # /info?data=zi arată doar data, /info?data=timp doar ora, altfel amândouă
     ce = request.GET.get("data", "")
     return render(request, "magazin/info.html", {
@@ -189,6 +199,9 @@ def pagini_site():
 
 
 def log(request):
+    if not e_administrator_site(request.user):
+        return pagina_403(request, titlu="Eroare acces pagină",
+                          mesaj_personalizat="Doar administratorii site-ului pot vedea accesările din /log.")
     erori = []
     selectie = accesari
 
@@ -685,6 +698,9 @@ def mesaje(request):
 
 
 def adauga_produs(request):
+    # Laboratorul 8, Task 2: doar cine are dreptul de a adăuga produse (Cursul 8, slide-ul 10)
+    if not request.user.has_perm("magazin.add_produs"):
+        return pagina_403(request, titlu="Eroare adaugare produse", mesaj_personalizat="Nu ai voie să adaugi electrocasnice")
     if request.method == "POST":
         form = ProdusForm(request.POST)
         if form.is_valid():
@@ -932,3 +948,53 @@ def editeaza_profil(request):
     else:
         form = EditareDateForm(instance=request.user)
     return render(request, "magazin/editeaza_profil.html", {"form": form})
+
+
+# ---------- Laboratorul 8, Task 1: pagina 403 ----------
+
+
+def pagina_403(request, titlu="", mesaj_personalizat=""):
+    """Răspunsul 403 cu template-ul nostru (Cursul 8, slide-urile 26-27), folosit de toate paginile
+    protejate. Numără în sesiune de câte ori a ajuns vizitatorul pe o pagină 403."""
+    request.session["nr_403"] = request.session.get("nr_403", 0) + 1
+    # render_to_string dă doar HTML-ul. Slide-ul 27 pune în HttpResponseForbidden un render(...), adică un
+    # răspuns întreg; acela, închis de HttpResponseForbidden, anunță că cererea s-a terminat și Django
+    # închide conexiunea la baza de date înainte de vreme.
+    return HttpResponseForbidden(render_to_string("magazin/403.html", {
+        "titlu": titlu,
+        "mesaj_personalizat": mesaj_personalizat,
+        "nr_403": request.session["nr_403"],
+        "n_max_403": settings.N_MAX_403,
+    }, request))
+
+
+def interzis(request):
+    """/interzis duce direct la pagina 403, pentru testare (fișa)."""
+    return pagina_403(request, mesaj_personalizat="Pagina /interzis există doar ca să arate pagina 403.")
+
+
+# ---------- Laboratorul 8, Task 3: oferta cu banner ----------
+
+
+def acorda_oferta(request):
+    """Click pe bannerul „oferta reducere 50%”: utilizatorul logat primește permisiunea vizualizeaza_oferta
+    (Cursul 8, slide-urile 8-9: user_permissions.add) și ajunge pe pagina ofertei."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    request.user.user_permissions.add(Permission.objects.get(codename="vizualizeaza_oferta"))
+    return redirect("oferta")
+
+
+def oferta(request):
+    """Pagina ofertei: doar cu permisiunea vizualizeaza_oferta, altfel pagina 403."""
+    if not request.user.has_perm("magazin.vizualizeaza_oferta"):
+        return pagina_403(request, titlu="Eroare afisare oferta", mesaj_personalizat="Nu ai voie să vizualizezi oferta")
+    return render(request, "magazin/oferta.html")
+
+
+@receiver(user_logged_out)
+def scoate_permisiunea_ofertei(sender, request, user, **kwargs):
+    """La logout (din site sau din admin), permisiunea ofertei dispare. Semnalul user_logged_out e trimis
+    de logout() (Cursul 6, slide-ul 18). Permisiunea din grupuri (Administratori_site) rămâne."""
+    if user is not None:
+        user.user_permissions.remove(Permission.objects.get(codename="vizualizeaza_oferta"))

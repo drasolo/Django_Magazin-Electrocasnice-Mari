@@ -525,3 +525,33 @@ footer p {
     padding: 0.5rem 1rem;
     margin-bottom: 1rem;
 }
+
+/* Laboratorul 8, Task 1: avertismentul de pe pagina 403, scris cu roșu */
+.avertisment-403 {
+    color: #c00000;
+    font-weight: bold;
+}
+
+/* Laboratorul 8, Task 3: bannerul animat al ofertei */
+.banner-oferta {
+    display: block;
+    margin: 0.5rem 0 1rem;
+    padding: 0.75rem 1rem;
+    background: #c0392b;
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: bold;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 0.5rem;
+    animation: pulseaza 1s ease-in-out infinite alternate;
+}
+
+.banner-oferta[hidden] {
+    display: none;
+}
+
+@keyframes pulseaza {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); background: #e67e22; }
+}

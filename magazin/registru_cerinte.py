@@ -14,7 +14,8 @@ Fiecare cerință are:
 - drum: pe ce dă click un utilizator ca să ajungă acolo;
 - abatere: ce nu e încă exact ca în fișă;
 - peste_curs: construcția care nu apare în curs și motivul pentru care a rămas;
-- nota_doc: o diferență față de fișă explicată în Doc (textul de lipit e în docs/note_doc.md).
+- nota_doc: o diferență față de fișă explicată în Doc (textul de lipit e în docs/note_doc.md);
+- cod_link: codul HTTP la care răspunde linkul (403 pentru paginile interzise, altfel 200).
 
 Ancora A(fisier, r1, r2, ...): r1 trebuie să se potrivească cu exact o linie din fișier (altfel e ambiguă);
 fiecare regex următor e prima potrivire după linia anterioară, în același bloc (clasa sau funcția lui r1,
@@ -34,6 +35,7 @@ JS, CSS_NAV, CSS_PROD = "magazin/static/js/contact.js", "magazin/static/css/nav.
 ADMIN_BAZA = "templates/admin/base_site.html"
 GEN = "magazin/management/commands/genereaza_produse.py"
 SEC = "magazin/securitate.py"
+MIG = "magazin/migrations/0010_grupuri_lab8.py"
 
 
 class EroareAncora(Exception):
@@ -107,6 +109,7 @@ class C:
     abatere: str = ""
     peste_curs: str = ""
     nota_doc: str = ""
+    cod_link: int = 200
 
     @property
     def etapa(self):
@@ -1009,12 +1012,122 @@ CERINTE = [
       ancore=[A(V, r"logger\.critical\(", toate=True)], pagini=("contact", "mesaje"), link="/magazin/contact", drum="loguri/critical.log"),
 
     # ======================================================== Laboratorul 8, Task 1
+    C("8.1.1", "Template pentru eroarea 403, cu mesajul că accesul la resursa curentă nu e permis",
+      citat=(8, r"^Realizați un template pentru eroarea 403"), sursa="Curs 8, slide-urile 26-27 (HttpResponseForbidden cu template)",
+      ancore=[A("t:403.html", r"Nu aveți voie să accesați resursa cerută"), A(V, r"^def pagina_403", r"return HttpResponseForbidden\(render_to_string\(")],
+      pagini=("interzis",), link="/magazin/interzis", cod_link=403, drum="bara de adrese: /magazin/interzis",
+      peste_curs="render_to_string în loc de render (slide-ul 27): un răspuns întreg pus în HttpResponseForbidden închide conexiunea la baza de date"),
+    C("8.1.2", "„Salut [username]” pentru un utilizator logat, „Salut preastimate anonim” altfel, decis în template",
+      citat=(8, r"^Dacă e un user logat, pe pagină se va afișa"), sursa="Curs 6 (user.is_authenticated în template)",
+      ancore=[A("t:403.html", r"Salut preastimate anonim")], pagini=("interzis",), link="/magazin/interzis", cod_link=403, drum="/magazin/interzis, logat și nelogat"),
+    C("8.1.3", "Variabila titlu într-un h1; dacă e vidă, „Eroare 403”",
+      citat=(8, r"^Va exista o variabila numită titlu"), sursa="Curs 2 (if în template)",
+      ancore=[A("t:403.html", r'<h1>\{% if titlu %\}\{\{ titlu \}\}\{% else %\}Eroare 403')], pagini=("interzis",), link="/magazin/interzis", cod_link=403, drum="/magazin/interzis"),
+    C("8.1.4", "Variabila mesaj_personalizat, după motivul erorii 403",
+      citat=(8, r"^Va exista o variabilă mesaj_personalizat"), sursa="Lab 8",
+      ancore=[A("t:403.html", r"\{\{ mesaj_personalizat \}\}"), A(V, r"^def interzis", r"mesaj_personalizat=")],
+      pagini=("interzis",), link="/magazin/interzis", cod_link=403, drum="/magazin/interzis"),
+    C("8.1.5", "N_MAX_403 în settings.py, mai mare strict ca 1",
+      citat=(8, r"^Definiți în settings.py variabila N_MAX_403"), sursa="Lab 8",
+      ancore=[A(S, r"^N_MAX_403 = ")], unde="settings.py"),
+    C("8.1.6", "Numărul de accesări ale paginii 403 din sesiunea curentă; peste N_MAX_403, un avertisment roșu",
+      citat=(8, r"^In template se va trimite și afișa si numarul"), sursa="Curs 6 (request.session)",
+      ancore=[A(V, r"^def pagina_403", r'request\.session\["nr_403"\] = request\.session\.get\("nr_403", 0\) \+ 1'),
+              A("t:403.html", r"\{% if nr_403 > n_max_403 %\}"), A(CSS_NAV, r"^\.avertisment-403")],
+      pagini=("interzis",), link="/magazin/interzis", cod_link=403, drum="/magazin/interzis, reîncărcată de 6 ori"),
+    C("8.1.7", "Calea /interzis duce direct la pagina 403",
+      citat=(8, r"^Pentru testare puteți defini un path /interzis"), sursa="Lab 8",
+      ancore=[A(U, r'path\("interzis"'), A(V, r"^def interzis")], pagini=("interzis",), link="/magazin/interzis", cod_link=403, drum="/magazin/interzis"),
 
     # ======================================================== Laboratorul 8, Task 2
+    C("8.2.1", "Utilizatorul personalizat în admin: după username și parolă, ecranul următor arată câmpurile suplimentare; un astfel de utilizator creat",
+      citat=(8, r"^Adăugați în interfața admin modelul pentru utilizatorul"), sursa="Curs 8, slide-ul 25 (UserAdmin); Curs 4 (fieldsets)",
+      ancore=[A(ADM, r"^class UtilizatorAdmin\(UserAdmin\)", r"fieldsets = UserAdmin\.fieldsets \+ \(", r'"Date suplimentare"', r'"email_confirmat", "cod"')],
+      pagini=("admin:magazin_utilizator_changelist",), link="/admin/magazin/utilizator/add/", drum="Admin → Utilizatori → Adaugă: username și parolă, Salvează, apoi câmpurile noastre"),
+    C("8.2.2", "Grupul „Administratori_produse” cu toate drepturile pe produse și un utilizator cu parolă cunoscută în el",
+      citat=(8, r"^Creați în interfața admin un grup numit \"Administratori_produse\""), sursa="Curs 8, slide-urile 16-17 (Group, permissions.add, groups.add)",
+      ancore=[A(MIG, r'name="Administratori_produse"'), A(MIG, r'content_type__model="produs"'), A(MIG, r'^PAROLA_DEMO = '), A(MIG, r"demo\.groups\.add\(produse\)")],
+      pagini=("admin:auth_group_changelist",), link="/admin/auth/group/", drum="Admin → Grupuri; login pe site cu produse_demo",
+      peste_curs="create_permissions creează permisiunile modelelor chiar în migrare, ca grupurile să le poată primi"),
+    C("8.2.3", "/produse/adauga fără drept: HttpResponseForbidden cu pagina 403, „Eroare adaugare produse” și „Nu ai voie să adaugi electrocasnice”",
+      citat=(8, r"^Protejați formularul de adăugare produse"), sursa="Curs 8, slide-urile 10 (has_perm) și 26-27 (HttpResponseForbidden)",
+      ancore=[A(V, r"^def adauga_produs", r'if not request\.user\.has_perm\("magazin\.add_produs"\)', r'titlu="Eroare adaugare produse"')],
+      pagini=("adauga_produs",), link="/magazin/produse/adauga", drum="Meniu → Produse → Adaugă produs (logat cu produse_demo); fără drept: 403"),
+    C("8.2.4", "Grupul „Administratori_site” cu toate drepturile; doar el deschide /log și /info",
+      citat=(8, r"^Creați în interfața admin un grup numit \"Administratori_site\""), sursa="Curs 8, slide-urile 16 și 19 (groups.filter(name=...).exists())",
+      ancore=[A(MIG, r'name="Administratori_site"'), A(MIG, r"site\.permissions\.add\(\*Permission\.objects\.all\(\)\)"),
+              A(V, r"^def e_administrator_site", r'groups\.filter\(name="Administratori_site"\)\.exists\(\)'),
+              A(V, r"^def info", r"if not e_administrator_site"), A(V, r"^def log\(", r"if not e_administrator_site")],
+      pagini=("log", "info"), link="/magazin/log", drum="logat ca admin: Meniu → Server → Log; altfel 403",
+      nota_doc="superuserii existenți (admin) sunt puși în Administratori_site de aceeași migrare, ca să poată deschide /log și /info"),
+    C("8.2.5", "În meniu, linkurile spre /info, /log și adăugarea produselor apar doar celor care au dreptul",
+      citat=(8, r"^Faceți astfel încăt în meniul site-ului"), sursa="Curs 8 (has_perm); Curs 2 (context processors, if în template)",
+      ancore=[A("t:baza.html", r"\{% if perms\.magazin\.add_produs %\}"), A("t:baza.html", r"\{% if administrator_site %\}"), A(CTX, r"^def drepturi_meniu"),
+              A(S, r"magazin\.ctx_processors\.drepturi_meniu")],
+      pagini=("index",), link="/magazin/", drum="meniul, nelogat și logat ca admin"),
 
     # ======================================================== Laboratorul 8, Task 3
+    C("8.3.1", "Permisiunea vizualizeaza_oferta, creată în program, cu o descriere",
+      citat=(8, r"^Veți crea în program o permisiune numită vizualizeaza_oferta"), sursa="Curs 8, slide-urile 6-7 (Permission.objects.create, ContentType)",
+      ancore=[A("magazin/migrations/0011_permisiune_oferta.py", r"Permission\.objects\.create\(", r'codename="vizualizeaza_oferta"', r'name="Poate vizualiza oferta')],
+      pagini=("admin:auth_group_changelist",), link="/admin/auth/group/", drum="Admin → Grupuri → Administratori_site: permisiunea apare în listă"),
+    C("8.3.2", "Pe o pagină, cu JavaScript, un banner animat „oferta reducere 50%” apare aleator (30%), doar pentru utilizatorii logați",
+      citat=(8, r"^Pe una dintre pagini, cu javascript client"), sursa="Lab 8; JavaScript (Math.random), CSS @keyframes",
+      ancore=[A("t:index.html", r"\{% if user\.is_authenticated %\}"), A("t:index.html", r">oferta reducere 50%</a>"),
+              A("magazin/static/js/banner_oferta.js", r"Math\.random\(\) < 0\.3"), A(CSS_NAV, r"^@keyframes pulseaza")],
+      pagini=("index",), link="/magazin/", drum="logat, pagina principală (reîncarci până apare bannerul)"),
+    C("8.3.3", "Click pe banner: utilizatorul logat primește permisiunea și e redirecționat spre pagina „oferta”",
+      citat=(8, r"^Dacă un utilizator logat dă click pe acel banner"), sursa="Curs 8, slide-urile 8-9 (user_permissions.add)",
+      ancore=[A(V, r"^def acorda_oferta", r"request\.user\.user_permissions\.add\(", r'return redirect\("oferta"\)'), A(U, r'path\("oferta/acorda"'),
+              A("t:oferta.html", r"<h1>Oferta: 50% reducere</h1>")],
+      pagini=("index", "oferta"), link="/magazin/", drum="click pe banner"),
+    C("8.3.4", "Permisiunea dispare automat la delogare",
+      citat=(8, r"^Permisiunea însă dispare"), sursa="Curs 6, slide-ul 18 (semnalul user_logged_out); Curs 8, slide-ul 8 (user_permissions.remove)",
+      ancore=[A(V, r"^@receiver\(user_logged_out\)"), A(V, r"^def scoate_permisiunea_ofertei", r"user\.user_permissions\.remove\(")],
+      unde="logout", drum="Cont → Logout, apoi /magazin/oferta dă 403",
+      peste_curs="@receiver leagă funcția de semnalul user_logged_out, deci merge și la logout din admin"),
+    C("8.3.5", "Fără permisiune, pagina ofertei dă HttpResponseForbidden cu „Eroare afisare oferta” și „Nu ai voie să vizualizezi oferta”",
+      citat=(8, r"^Dacă un utilizator care nu are permisiunea să vadă oferta"), sursa="Curs 8, slide-urile 10 și 26-27",
+      ancore=[A(V, r"^def oferta\(", r'has_perm\("magazin\.vizualizeaza_oferta"\)', r'titlu="Eroare afisare oferta"'), A(U, r'path\("oferta", ')],
+      pagini=("oferta",), link="/magazin/oferta", drum="logat, fără click pe banner: /magazin/oferta"),
 
     # ======================================================== Laboratorul 8, Task 4
+    C("8.4.1", "Câmpurile blocat (implicit fals) și data_blocarii în modelul utilizatorului, nu în Profil",
+      citat=(8, r"^Pentru modelul corespunzător Utilizatorului, veți adăuga"), sursa="Curs 3 (BooleanField, DateTimeField)",
+      ancore=[A(M, r"^class Utilizator\(AbstractUser\)", r"blocat = models\.BooleanField\(default=False\)", r"data_blocarii = models\.DateTimeField"),
+              A("magazin/migrations/0012_blocare_moderator.py", r'name="blocat"')],
+      pagini=("admin:magazin_utilizator_changelist",), link="/admin/magazin/utilizator/", drum="Admin → Utilizatori"),
+    C("8.4.2", "Grupul Moderatori: accesul în admin și dreptul de vizualizare a utilizatorilor",
+      citat=(8, r"^Se va crea un grup numit Moderatori"), sursa="Curs 8, slide-urile 3, 16-17 (permisiunile implicite, grupuri)",
+      ancore=[A("magazin/migrations/0013_grup_moderatori.py", r'moderatori = Group\.objects\.create\(name="Moderatori"\)'), A("magazin/migrations/0013_grup_moderatori.py", r'codename__in=\["view_utilizator", "change_utilizator"\]'), A("magazin/migrations/0013_grup_moderatori.py", r"is_staff=True"),
+              A("magazin/migrations/0013_grup_moderatori.py", r"^PAROLA_MODERATOR = ")],
+      pagini=("admin:auth_group_changelist",), link="/admin/auth/group/", drum="Admin → Grupuri → Moderatori; login în admin cu moderator_demo"),
+    C("8.4.3", "Moderatorul poate edita doar numele, prenumele, e-mailul și blocarea; restul doar le vede",
+      citat=(8, r"^în formularul din aplicația de administrare, dreptul de editare"), sursa="Curs 8, slide-urile 23 și 25 (get_readonly_fields)",
+      ancore=[A(ADM, r"^class UtilizatorAdmin\(UserAdmin\)", r'CAMPURI_MODERATOR = \("first_name", "last_name", "email", "blocat"\)',
+                r"def get_readonly_fields", r"if obj is not None and self\.e_moderator\(request\)")],
+      pagini=("admin:magazin_utilizator_changelist",), link="/admin/magazin/utilizator/", drum="logat ca moderator_demo: Admin → Utilizatori → un utilizator"),
+    C("8.4.4", "data_blocarii e NULL implicit, primește automat data și ora la blocare și redevine NULL la deblocare",
+      citat=(8, r"^campul data_blocarii va fi implict NULL"), sursa="Curs 4 (ModelAdmin); django.utils.timezone",
+      ancore=[A(ADM, r"^class UtilizatorAdmin\(UserAdmin\)", r"def save_model", r"obj\.data_blocarii = timezone\.now\(\) if obj\.blocat else None"),
+              A(ADM, r"^class UtilizatorAdmin\(UserAdmin\)", r'readonly = list\(super\(\)\.get_readonly_fields\(request, obj\)\) \+ \["data_blocarii"\]')],
+      pagini=("admin:magazin_utilizator_changelist",), link="/admin/magazin/utilizator/", drum="bifezi „blocat”, Salvează: coloana „data blocării” se completează",
+      peste_curs="save_model e metoda ModelAdmin care salvează obiectul din formular; o suprascriem ca să punem data"),
+    C("8.4.5", "Mail de înștiințare la blocare și la deblocare",
+      citat=(8, r"^în momentul în care un utilizator este blocat primește automat"), sursa="Curs 7, slide-urile 6-10 (send_mail)",
+      ancore=[A(ADM, r"^class UtilizatorAdmin\(UserAdmin\)", r"def save_model", r"trimite_mail_blocare\(obj\)"),
+              A(SEC, r"^def trimite_mail_blocare", r"send_mail\("), A("t:emailuri/blocare.txt", r"a fost blocat de un moderator")],
+      pagini=("admin:magazin_utilizator_changelist",), link="/admin/magazin/utilizator/", drum="blochezi un utilizator; mailul apare în emailuri/"),
+    C("8.4.6", "În listarea utilizatorilor, rândurile celor blocați au altă culoare (gri)",
+      citat=(8, r"^în listarea utilizatorilor, rândurile pentru utilizatorii blocați"), sursa="Curs 4, slide-urile 6 și 17 (format_html, base_site.html)",
+      ancore=[A(ADM, r"^class UtilizatorAdmin\(UserAdmin\)", r"def stare_blocare", r'utilizator-blocat'), A(ADMIN_BAZA, r"#result_list tr:has\(\.utilizator-blocat\) td")],
+      pagini=("admin:magazin_utilizator_changelist",), link="/admin/magazin/utilizator/", drum="Admin → Utilizatori, după ce blochezi pe cineva",
+      peste_curs="selectorul CSS :has colorează tot rândul care conține marcajul „blocat”"),
+    C("8.4.7", "Un utilizator blocat nu se poate loga; primește un mesaj că i-a fost blocat contul",
+      citat=(8, r"^Un utilizator care este blocat nu se poate loga"), sursa="Curs 6, slide-urile 12-15 (AuthenticationForm)",
+      ancore=[A(F, r"^class LoginForm", r'"blocat": "Contul dumneavoastră a fost blocat de un moderator', r"if user\.blocat:", r'code="blocat"')],
+      pagini=("login",), link="/magazin/login", drum="Login cu un cont blocat",
+      nota_doc="blocarea de către moderator e separată de suspendarea automată din Lab 7: alte câmpuri și alt mesaj"),
 ]
 
 

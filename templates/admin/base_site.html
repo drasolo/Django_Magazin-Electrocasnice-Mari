@@ -33,6 +33,13 @@
         gap: 0.5rem;
     }
 
+    /* Laboratorul 8, Task 4: rândurile utilizatorilor blocați, gri în listă */
+    #result_list tr:has(.utilizator-blocat) td,
+    #result_list tr:has(.utilizator-blocat) th {
+        background: #d9d9d9;
+        color: #666;
+    }
+
     /* butonul pentru tema întunecată nu mai are rost */
     .theme-toggle {
         display: none;

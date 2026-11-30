@@ -18,6 +18,14 @@ def categorii_meniu(request):
     return {"categorii_meniu": Categorie.objects.filter(produse__isnull=False).distinct()}
 
 
+def drepturi_meniu(request):
+    """Laboratorul 8, Task 2: meniul arată /info și /log doar administratorilor site-ului.
+    (Linkul de adăugare a produselor folosește direct perms.magazin.add_produs în template.)"""
+    from .views import e_administrator_site
+
+    return {"administrator_site": e_administrator_site(request.user)}
+
+
 def panou_prezentare(request):
     """Ajutor de studiu, nu o cerință: cerințele care se văd pe pagina curentă, din registrul de cerințe,
     pentru panoul de prezentare (panou_prezentare.html). Pagina se recunoaște după numele rutei."""

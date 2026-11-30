@@ -4,6 +4,9 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.http import HttpResponse
 from django.urls import reverse_lazy
+
+from .securitate import trimite_mail_blocare
+from django.utils import timezone
 from django.utils.html import format_html
 
 from .models import (
@@ -209,10 +212,46 @@ class TipMesajAdmin(admin.ModelAdmin):
 class UtilizatorAdmin(UserAdmin):
     """UserAdmin (din Django) știe să trateze parola; adăugăm doar câmpurile noastre."""
 
-    list_display = ("username", "email", "first_name", "last_name", "telefon", "judet", "is_staff")
+    list_display = ("username", "email", "first_name", "last_name", "telefon", "judet", "is_staff", "stare_blocare", "data_blocarii")
+    # câmpurile pe care un moderator le poate schimba (laboratorul 8, Task 4); restul îi apar doar de citit
+    CAMPURI_MODERATOR = ("first_name", "last_name", "email", "blocat")
     search_fields = ("username", "email", "first_name", "last_name")
     search_help_text = "Caută după username, e-mail sau nume."
-    fieldsets = UserAdmin.fieldsets + (("Date suplimentare", {"fields": ("telefon", "data_nasterii", "judet")}),)
+    # Laboratorul 8, Task 2: după username și parolă, ecranul următor arată și câmpurile noastre
+    fieldsets = UserAdmin.fieldsets + (
+        ("Date suplimentare", {"fields": ("telefon", "data_nasterii", "judet")}),
+        ("Confirmarea e-mailului și suspendarea (laboratorul 7)",
+         {"fields": ("email_confirmat", "cod", "cod_generat_la", "suspendat_pana_la", "cod_deblocare")}),
+        ("Blocarea (laboratorul 8)", {"fields": ("blocat", "data_blocarii")}),
+    )
+
+    def e_moderator(self, request):
+        return not request.user.is_superuser and request.user.groups.filter(name="Moderatori").exists()
+
+    def get_readonly_fields(self, request, obj=None):
+        """Moderatorii văd tot, dar schimbă doar CAMPURI_MODERATOR (Cursul 8, slide-urile 23 și 25).
+        data_blocarii nu se scrie de mână de nimeni: o pune save_model."""
+        readonly = list(super().get_readonly_fields(request, obj)) + ["data_blocarii"]
+        if obj is not None and self.e_moderator(request):
+            toate = [camp for _, optiuni in self.get_fieldsets(request, obj) for camp in optiuni["fields"]]
+            readonly += [camp for camp in toate if camp not in self.CAMPURI_MODERATOR]
+        return readonly
+
+    def save_model(self, request, obj, form, change):
+        """La blocare, data_blocarii primește data și ora curentă, iar la deblocare devine NULL;
+        în ambele cazuri utilizatorul primește un mail de înștiințare."""
+        if "blocat" in form.changed_data:
+            obj.data_blocarii = timezone.now() if obj.blocat else None
+        super().save_model(request, obj, form, change)
+        if "blocat" in form.changed_data:
+            trimite_mail_blocare(obj)
+
+    @admin.display(description="Stare", ordering="blocat")
+    def stare_blocare(self, obj):
+        # rândurile cu „blocat” se colorează gri din templates/admin/base_site.html (.utilizator-blocat)
+        if obj.blocat:
+            return format_html('<span class="utilizator-blocat">{}</span>', "blocat")
+        return "activ"
 
 
 @admin.register(Profil)

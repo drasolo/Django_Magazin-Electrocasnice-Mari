@@ -4,6 +4,12 @@
 {% block titlu %}Electrocasnice Mari{% endblock %}
 
 {% block continut %}
+{% if user.is_authenticated %}
+{# Laboratorul 8, Task 3: bannerul ofertei, doar pentru utilizatorii logați. E ascuns; banner_oferta.js #}
+{# îl afișează cu o probabilitate de 30%. Click pe el dă permisiunea vizualizeaza_oferta. #}
+<a id="banner-oferta" class="banner-oferta" href="{% url 'acorda_oferta' %}" hidden>oferta reducere 50%</a>
+<script src="{% static 'js/banner_oferta.js' %}"></script>
+{% endif %}
 <h1>Electrocasnice Mari</h1>
 
 <section id="despre-magazin">

@@ -452,6 +452,10 @@ class Utilizator(AbstractUser):
     # Codul din linkul de deblocare prin mail: de unică folosință (se șterge când e folosit) și valabil
     # doar cât timp contul e suspendat (se șterge și la deblocarea automată)
     cod_deblocare = models.CharField("cod de deblocare", max_length=32, null=True, blank=True)
+    # Laboratorul 8, Task 4: blocarea de către un moderator (alt lucru decât suspendarea de mai sus).
+    # data_blocarii o pune adminul la blocare și o golește la deblocare (UtilizatorAdmin.save_model).
+    blocat = models.BooleanField(default=False)
+    data_blocarii = models.DateTimeField("data blocării", null=True, blank=True)
 
     class Meta:
         verbose_name = "utilizator"

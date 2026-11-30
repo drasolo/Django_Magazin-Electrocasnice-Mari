@@ -1,0 +1,6 @@
+Bună ziua, {{ utilizator.first_name|default:utilizator.username }}!
+
+{% if utilizator.blocat %}Contul {{ utilizator.username }} a fost blocat de un moderator pe {{ utilizator.data_blocarii|date:"d.m.Y" }}, la ora {{ utilizator.data_blocarii|date:"H:i" }}.
+Cât timp e blocat, nu vă puteți loga pe site. Pentru detalii, scrieți-ne din pagina de contact.{% else %}Contul {{ utilizator.username }} a fost deblocat. Vă puteți loga din nou pe site.{% endif %}
+
+Magazin de electrocasnice mari

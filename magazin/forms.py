@@ -560,6 +560,7 @@ class LoginForm(AuthenticationForm):
         "inactive": "Contul este dezactivat.",
         "email_neconfirmat": "Nu v-ați confirmat încă adresa de e-mail. Deschideți linkul din mailul de confirmare "
                              "(căutați și în Spam), apoi încercați din nou.",
+        "blocat": "Contul dumneavoastră a fost blocat de un moderator. Pentru detalii, scrieți-ne din pagina de contact.",
     }
 
     def confirm_login_allowed(self, user):
@@ -567,6 +568,9 @@ class LoginForm(AuthenticationForm):
         un cont cu e-mailul neconfirmat (laboratorul 7, Task 1). Codul erorii îl recunoaște view-ul,
         ca să arate butonul de retrimitere a mailului."""
         super().confirm_login_allowed(user)
+        # Laboratorul 8, Task 4: un cont blocat de moderator nu se poate loga
+        if user.blocat:
+            raise forms.ValidationError(self.error_messages["blocat"], code="blocat")
         if not user.email_confirmat:
             raise forms.ValidationError(self.error_messages["email_neconfirmat"], code="email_neconfirmat")
 

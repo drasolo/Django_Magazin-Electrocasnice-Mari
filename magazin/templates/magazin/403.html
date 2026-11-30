@@ -1,0 +1,16 @@
+{% extends "magazin/baza.html" %}
+{# Pagina pentru eroarea 403 (laboratorul 8, Task 1). Salutul și titlul implicit se decid aici, în template. #}
+
+{% block titlu %}Acces interzis{% endblock %}
+
+{% block continut %}
+<p>{% if user.is_authenticated %}Salut {{ user.username }}{% else %}Salut preastimate anonim{% endif %}</p>
+<h1>{% if titlu %}{{ titlu }}{% else %}Eroare 403{% endif %}</h1>
+<p>Nu aveți voie să accesați resursa cerută.</p>
+{% if mesaj_personalizat %}<p>{{ mesaj_personalizat }}</p>{% endif %}
+<p>Ați ajuns pe o pagină 403 de {{ nr_403 }} {% if nr_403 == 1 %}dată{% else %}ori{% endif %} în această sesiune.</p>
+{% if nr_403 > n_max_403 %}
+<p class="avertisment-403">Atenție: ați încercat de prea multe ori să intrați pe pagini la care nu aveți acces.</p>
+{% endif %}
+<p><a href="{% url 'index' %}">Înapoi la pagina principală</a></p>
+{% endblock %}

@@ -36,5 +36,10 @@ urlpatterns = [
     path("retrimite_confirmare", views.retrimite_confirmare, name="retrimite_confirmare"),
     # deblocarea unui cont suspendat după prea multe logări eșuate (laboratorul 7, Task 3)
     path("cere_deblocare", views.cere_deblocare, name="cere_deblocare"),
+    # pagina 403, direct (laboratorul 8, Task 1)
+    path("interzis", views.interzis, name="interzis"),
+    # oferta cu banner (laboratorul 8, Task 3)
+    path("oferta", views.oferta, name="oferta"),
+    path("oferta/acorda", views.acorda_oferta, name="acorda_oferta"),
     path("deblocare/<str:cod>/", views.deblocare, name="deblocare"),
 ]

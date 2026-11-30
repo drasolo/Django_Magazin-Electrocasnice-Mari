@@ -1,0 +1,12 @@
+{% extends "magazin/baza.html" %}
+{# Pagina ofertei (laboratorul 8, Task 3): se vede doar cu permisiunea vizualizeaza_oferta #}
+
+{% block titlu %}Oferta{% endblock %}
+
+{% block continut %}
+<h1>Oferta: 50% reducere</h1>
+<p>Felicitări, {{ user.first_name|default:user.username }}! Ați deschis oferta specială a magazinului:
+50% reducere la un aparat la alegere, pentru comenzile de azi.</p>
+<p>Oferta e a dumneavoastră până vă delogați.</p>
+<p><a href="{% url 'produse' %}">Alegeți produsul</a></p>
+{% endblock %}

@@ -19,6 +19,17 @@ def trimite_mail_admini(subiect, mesaj, eroare=None):
     mail_admins(subject=subiect, message=text, html_message=html)
 
 
+def trimite_mail_blocare(utilizator):
+    """Laboratorul 8, Task 4: mailul de înștiințare la blocarea și la deblocarea contului de către un moderator."""
+    context = {"utilizator": utilizator}
+    send_mail(
+        subject="Contul dumneavoastră a fost blocat" if utilizator.blocat else "Contul dumneavoastră a fost deblocat",
+        message=render_to_string("magazin/emailuri/blocare.txt", context),
+        from_email=None,
+        recipient_list=[utilizator.email],
+    )
+
+
 def sterge_incercari_vechi(username):
     """Încercările mai vechi decât fereastra de LOGARI_MIN minute nu mai contează; se șterg
     la următoarea încercare de login a aceluiași username (fișa)."""

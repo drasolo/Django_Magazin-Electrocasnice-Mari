@@ -84,6 +84,8 @@ TEMPLATES = [
                 "magazin.ctx_processors.date_firma",
                 # Categoriile din meniu, citite din baza de date
                 "magazin.ctx_processors.categorii_meniu",
+                # Ce linkuri din meniu vede utilizatorul (laboratorul 8)
+                "magazin.ctx_processors.drepturi_meniu",
                 # Panoul de prezentare (ajutor de studiu): cerințele care se văd pe pagina curentă
                 "magazin.ctx_processors.panou_prezentare",
             ],
@@ -260,6 +262,11 @@ SUSPENDARE_T_MINUTE = 15
 
 # Cât timp e valabil linkul de confirmare a e-mailului (Task 1, ultimul subpunct)
 VALABILITATE_COD_CONFIRMARE_ORE = 24
+
+
+# Pagina 403 (laboratorul 8, Task 1): după mai mult de N_MAX_403 accesări ale paginii 403
+# în aceeași sesiune, pagina afișează un avertisment roșu. Trebuie să fie mai mare strict ca 1.
+N_MAX_403 = 5
 
 
 # Logging (laboratorul 7, Task 4; Cursul 7, slide-urile 28-35)

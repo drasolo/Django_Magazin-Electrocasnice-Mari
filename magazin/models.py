@@ -620,8 +620,8 @@ class Voucher(models.Model):
 
 
 class Vizualizare(models.Model):
-    """O vizită a unui utilizator logat pe pagina proprie a unui produs. Pentru fiecare utilizator
-    se păstrează doar ultimele N_VIZUALIZARI (settings.py); din ele se aleg destinatarii ofertelor."""
+    """Ultima vizită a unui utilizator logat pe pagina proprie a unui produs (un rând pe produs). Pentru fiecare
+    utilizator se păstrează doar ultimele N_VIZUALIZARI produse (settings.py); din ele se aleg destinatarii ofertelor."""
 
     utilizator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="vizualizari")
     produs = models.ForeignKey(Produs, on_delete=models.CASCADE, related_name="vizualizari")

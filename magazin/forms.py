@@ -306,6 +306,13 @@ class FiltruProduseForm(forms.Form):
         queryset=ServiciuAditional.objects.all(), required=False, empty_label="oricare", label="Oferă serviciul",
         error_messages={"invalid_choice": "Serviciul ales nu există."},
     )
+    # tagurile (ArrayField, laboratorul 4): câte o căsuță pentru fiecare tag existent (alegerile se pun în __init__).
+    # Rămân produsele care au toate tagurile bifate; linkurile ?tag=X de la laboratorul 4 completează același câmp.
+    tag = forms.MultipleChoiceField(
+        required=False, label="Taguri (toate bifate)", widget=forms.CheckboxSelectMultiple,
+        error_messages={"invalid_choice": "Niciun produs nu are tagul „%(value)s”.",
+                        "invalid_list": "Tagurile trebuie trimise ca listă de valori."},
+    )
     imagine = forms.ChoiceField(
         required=False, label="Imagine", choices=[("", "oricare"), ("da", "cu imagine"), ("nu", "fără imagine")],
         error_messages={"invalid_choice": "Alegeți cu imagine sau fără imagine."},
@@ -332,6 +339,11 @@ class FiltruProduseForm(forms.Form):
 
     def __init__(self, *args, categorie=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # alegerile pentru taguri: toate valorile distincte din vectorii produselor, în ordine alfabetică
+        taguri = set()
+        for taguri_produs in Produs.objects.values_list("taguri", flat=True):
+            taguri.update(taguri_produs or [])
+        self.fields["tag"].choices = [(tag, tag) for tag in sorted(taguri)]
         if categorie is not None:
             # Pe pagina unei categorii: câmpul e setat la ea, ascuns și readonly
             self.fields["categorie"].widget = forms.HiddenInput(attrs={"readonly": True})
@@ -350,6 +362,10 @@ class FiltruProduseForm(forms.Form):
         if cod and not re.fullmatch(r"[A-Za-z0-9-]+", cod):
             raise forms.ValidationError("Codul modelului conține doar litere, cifre și cratimă (de exemplu FR-BO).")
         return cod
+
+    def clean_tag(self):
+        # ?tag=NoFrost&tag=NoFrost: dict.fromkeys scoate tagurile repetate și păstrează ordinea lor
+        return list(dict.fromkeys(self.cleaned_data["tag"]))
 
     def clean_adaugat_dupa(self):
         data = self.cleaned_data["adaugat_dupa"]

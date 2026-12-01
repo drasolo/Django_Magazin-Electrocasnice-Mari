@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth.forms import UsernameField
 from django.core.mail import mail_admins, send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -9,6 +10,13 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from .models import IncercareLogin, Utilizator
+
+
+def normalizeaza_username(username):
+    """Username-ul așa cum îl vede formularul de login (fără spații la capete, Unicode normalizat), ca
+    suspendarea și numărarea încercărilor să privească același cont pe care îl autentifică Django."""
+    lungime_maxima = Utilizator._meta.get_field("username").max_length
+    return UsernameField(max_length=lungime_maxima).to_python(username)
 
 
 def trimite_mail_admini(subiect, mesaj, eroare=None):
@@ -38,14 +46,12 @@ def sterge_incercari_vechi(username):
 
 
 def verifica_suspendarea(utilizator):
-    """Întoarce data până la care e suspendat contul, sau None. Dacă timpul T a trecut, contul se
-    deblochează acum, la această încercare de login (fișa: deblocarea automată se face abia atunci)."""
-    if utilizator is None or utilizator.suspendat_pana_la is None:
-        return None
-    if timezone.now() >= utilizator.suspendat_pana_la:
-        deblocheaza(utilizator)
-        return None
-    return utilizator.suspendat_pana_la
+    """Laboratorul 7, Task 3: data până la care e suspendat contul, sau None dacă nu e suspendat sau T a trecut.
+    Nu schimbă contul: deblocarea după T o face login_view, la următoarea încercare de login (fișa)."""
+    if utilizator is not None and utilizator.suspendat_pana_la is not None:
+        if timezone.now() < utilizator.suspendat_pana_la:
+            return utilizator.suspendat_pana_la
+    return None
 
 
 def login_reusit(utilizator):

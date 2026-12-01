@@ -34,10 +34,6 @@
         <button type="submit">Sortează</button>
     </div>
     {% if eroare_sortare %}<p class="eroare">{{ eroare_sortare }}</p>{% endif %}
-    {# tagurile active (laboratorul 4) rămân la trimiterea formularului #}
-    {% for tag in taguri_active %}
-    <input type="hidden" name="tag" value="{{ tag }}">
-    {% endfor %}
     {# categoria ascunsă de pe pagina unei categorii #}
     {% for field in form.hidden_fields %}
     {% if field.name != "pe_pagina_anterior" %}{{ field }}{% endif %}
@@ -89,8 +85,6 @@
 {% include "magazin/paginare.html" %}
 {% elif filtrat %}
 <p class="eroare">Niciun produs nu respectă filtrele alese. Schimbați sau resetați filtrele.</p>
-{% elif taguri_active %}
-<p>Niciun produs nu are toate tagurile active. Scoate un tag ca să vezi mai multe produse.</p>
 {% else %}
 <p>Nu există încă produse aici.</p>
 {% endif %}

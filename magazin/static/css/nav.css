@@ -535,6 +535,10 @@ footer p {
 /* Laboratorul 8, Task 3: bannerul animat al ofertei */
 .banner-oferta {
     display: block;
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
     margin: 0.5rem 0 1rem;
     padding: 0.75rem 1rem;
     background: #c0392b;
@@ -547,7 +551,7 @@ footer p {
     animation: pulseaza 1s ease-in-out infinite alternate;
 }
 
-.banner-oferta[hidden] {
+#banner-oferta[hidden] {
     display: none;
 }
 

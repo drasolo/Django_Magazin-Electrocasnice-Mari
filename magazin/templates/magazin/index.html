@@ -7,7 +7,11 @@
 {% if user.is_authenticated %}
 {# Laboratorul 8, Task 3: bannerul ofertei, doar pentru utilizatorii logați. E ascuns; banner_oferta.js #}
 {# îl afișează cu o probabilitate de 30%. Click pe el dă permisiunea vizualizeaza_oferta. #}
-<a id="banner-oferta" class="banner-oferta" href="{% url 'acorda_oferta' %}" hidden>oferta reducere 50%</a>
+{# E un formular POST, pentru că schimbă datele utilizatorului; butonul are stilul bannerului animat. #}
+<form id="banner-oferta" method="post" action="{% url 'acorda_oferta' %}" hidden>
+    {% csrf_token %}
+    <button type="submit" class="banner-oferta">oferta reducere 50%</button>
+</form>
 <script src="{% static 'js/banner_oferta.js' %}"></script>
 {% endif %}
 <h1>Electrocasnice Mari</h1>
@@ -47,14 +51,11 @@
         <tr><th>Sâmbătă</th><td>10:00 - 18:00</td></tr>
         <tr><th>Duminică</th><td>închis</td></tr>
     </table>
-    <p>Comenzile online se primesc oricând.</p>
+    <p>Pentru întrebări, ne puteți scrie prin <a href="{% url 'contact' %}">formularul de contact</a>.</p>
 </section>
 
 <section id="promotii-curente">
     <h2>Promoții curente</h2>
-    <p>
-        Promoțiile apar aici după ce le adăugăm din administrare. Până atunci, livrarea e
-        gratuită pentru comenzile de peste {{ firma.prag_livrare_gratuita }} lei.
-    </p>
+    <p>Promoțiile active apar pe paginile produselor din <a href="{% url 'produse' %}">catalog</a>.</p>
 </section>
 {% endblock %}

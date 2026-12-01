@@ -41,6 +41,7 @@ from .securitate import (
     deblocheaza,
     login_esuat,
     login_reusit,
+    normalizeaza_username,
     sterge_incercari_vechi,
     trimite_mail_admini,
     trimite_mail_deblocare,
@@ -161,7 +162,8 @@ def index(request):
 
 
 def e_administrator_site(utilizator):
-    """Laboratorul 8, Task 2: doar grupul Administratori_site deschide /log și /info (Cursul 8, slide-ul 19)."""
+    """Laboratorul 8, Task 2: doar grupul Administratori_site deschide /log, detaliile accesărilor și /info;
+    tot el trimite ofertele din /promotii (Cursul 8, slide-ul 19)."""
     return utilizator.is_authenticated and utilizator.groups.filter(name="Administratori_site").exists()
 
 
@@ -274,6 +276,9 @@ def log(request):
 
 
 def accesare(request, id):
+    if not e_administrator_site(request.user):
+        return pagina_403(request, titlu="Eroare acces pagină",
+                          mesaj_personalizat="Doar administratorii site-ului pot vedea detaliile accesărilor.")
     # Ruta e definită cu re_path: /accesare5 ajunge aici cu id="5"
     for a in accesari:
         if a.id == int(id):
@@ -299,10 +304,12 @@ def servicii(request):
 
 
 def destinatari_oferta(categorie):
-    """E-mailurile utilizatorilor cu minim K_VIZUALIZARI_OFERTA vizualizări la produse din categorie."""
+    """Laboratorul 7, Task 2: e-mailurile utilizatorilor care au văzut cel puțin K_VIZUALIZARI_OFERTA produse
+    diferite din categorie. values("produs").distinct() numără fiecare produs o singură dată."""
     destinatari = []
     for utilizator in Utilizator.objects.filter(email_confirmat=True):
-        if utilizator.vizualizari.filter(produs__categorie=categorie).count() >= settings.K_VIZUALIZARI_OFERTA:
+        produse = utilizator.vizualizari.filter(produs__categorie=categorie).order_by().values("produs").distinct()
+        if produse.count() >= settings.K_VIZUALIZARI_OFERTA:
             destinatari.append(utilizator.email)
     return destinatari
 
@@ -310,7 +317,7 @@ def destinatari_oferta(categorie):
 def promotii(request):
     """Laboratorul 7, Task 2: /promotii salvează o ofertă nouă și trimite mailurile ei, pe categorii,
     printr-un singur send_mass_mail (Cursul 7, slide-urile 21-23). Doar pentru administratori."""
-    if not request.user.is_staff:
+    if not e_administrator_site(request.user):
         messages.error(request, "Ofertele se trimit doar de administratori. Logați-vă cu un cont de administrator.")
         return redirect("login")
     if request.method == "POST":
@@ -374,28 +381,28 @@ def eroare(request, mesaj):
 
 
 def lista_produse(request, produse, categorie=None):
-    """Filtrarea după taguri, sortarea și paginarea produselor.
+    """Filtrarea (și după taguri), sortarea și paginarea produselor.
 
     O folosesc și pagina cu toate produsele, și paginile categoriilor: fiecare îi dă
     produsele ei, iar template-ul e același (produse.html). Așa nu scriem codul de două ori.
     """
-    # ?tag=NoFrost&tag=WiFi: rămân produsele care au toate tagurile active.
-    # dict.fromkeys scoate tagurile repetate și păstrează ordinea lor.
-    taguri_active = list(dict.fromkeys(t for t in request.GET.getlist("tag") if t))
-    if taguri_active:
-        # __contains pe un ArrayField: vectorul produsului conține toate valorile din listă
-        produse = produse.filter(taguri__contains=taguri_active)
-
-    # Formularul de filtrare (laboratorul 5): e legat de request.GET doar dacă a fost trimis
+    # Formularul de filtrare (laboratorul 5): e legat de request.GET doar dacă a fost trimis.
+    # Un link de tag de la laboratorul 4 (?tag=NoFrost) e tot o trimitere a lui: tag e un câmp al formularului.
     trimis = any(camp in request.GET for camp in FiltruProduseForm.base_fields)
     form = FiltruProduseForm(request.GET if trimis else None, categorie=categorie,
                              initial={"pe_pagina": settings.PROD_PER_PAG, "coloane": COLOANE_IMPLICIT})
     pe_pagina, coloane = settings.PROD_PER_PAG, COLOANE_IMPLICIT
     if "resetat" in request.GET:
         messages.info(request, "Filtrele au fost resetate: se văd toate produsele.")
+    taguri_active = []
     if trimis:
+        # Pe pagina unei categorii, câmpul categorie e ascuns și readonly. Dacă a ajuns altă valoare, cineva a
+        # modificat-o (de exemplu din Developer Tools): nu o folosim. Un link de tag nu trimite câmpul deloc.
+        if categorie is not None and "categorie" in request.GET and request.GET["categorie"] != str(categorie.id):
+            messages.error(request, f"Categoria din filtru a fost modificată. Se afișează în continuare doar {categorie.nume}.")
         if form.is_valid():
-            produse = filtreaza(produse, form.cleaned_data, request, categorie)
+            produse = filtreaza(produse, form.cleaned_data, categorie)
+            taguri_active = form.cleaned_data["tag"]  # apar deasupra listei, fiecare cu „x”
             # ChoiceField dă text ("12"); un câmp gol înseamnă valoarea implicită
             if form.cleaned_data["pe_pagina"]:
                 pe_pagina = int(form.cleaned_data["pe_pagina"])
@@ -445,13 +452,9 @@ def lista_produse(request, produse, categorie=None):
     })
 
 
-def filtreaza(produse, f, request, categorie):
+def filtreaza(produse, f, categorie):
     """Aplică filtrele completate din formular, câte un filter() pentru fiecare câmp."""
-    if categorie is not None and f["categorie"] != categorie:
-        # Pe pagina unei categorii, câmpul e ascuns și readonly. Dacă a ajuns altă valoare,
-        # cineva a modificat-o (de exemplu din Developer Tools): nu o folosim.
-        messages.error(request, f"Categoria din filtru a fost modificată. Se afișează în continuare doar {categorie.nume}.")
-    elif f["categorie"]:
+    if categorie is None and f["categorie"]:
         produse = produse.filter(categorie=f["categorie"])
     if f["nume"]:
         produse = produse.filter(nume__icontains=f["nume"])
@@ -483,6 +486,10 @@ def filtreaza(produse, f, request, categorie):
         produse = produse.filter(adancime__lte=f["adancime_max"])
     if f["serviciu"]:
         produse = produse.filter(servicii=f["serviciu"])  # filtrul pe relația many-to-many
+    if f["tag"]:
+        # ?tag=NoFrost&tag=WiFi: rămân produsele care au toate tagurile alese (laboratorul 4).
+        # __contains pe un ArrayField: vectorul produsului conține toate valorile din listă
+        produse = produse.filter(taguri__contains=f["tag"])
     if f["imagine"] == "da":
         produse = produse.exclude(imagine__isnull=True).exclude(imagine="")
     elif f["imagine"] == "nu":
@@ -514,6 +521,9 @@ def produs(request, id):
     # Laboratorul 7, Task 2: o vizualizare se salvează doar aici, pe pagina proprie a produsului,
     # și doar pentru un utilizator logat (altfel n-avem cui s-o atribuim)
     if request.user.is_authenticated:
+        # Fișa cere „ultimele N produse vizualizate”: un produs deschis din nou nu ocupă un loc în plus.
+        # Rândul lui mai vechi se șterge, iar cel nou îl pune la sfârșit, ca cea mai recentă vizualizare.
+        Vizualizare.objects.filter(utilizator=request.user, produs=prod).delete()
         Vizualizare.objects.create(utilizator=request.user, produs=prod)
         # se păstrează doar ultimele N; dacă s-au depășit, se șterge cea mai veche
         vizualizari = Vizualizare.objects.filter(utilizator=request.user).order_by("data", "id")
@@ -784,8 +794,9 @@ def trimite_mail_confirmare(request, utilizator):
     utilizator.cod = get_random_string(16)
     utilizator.cod_generat_la = timezone.now()
     utilizator.save(update_fields=["cod", "cod_generat_la"])
-    # DEBUG: la depanare vedem ce cod a primit contul, fără să deschidem mailul
-    logger.debug(f"Cod de confirmare nou pentru {utilizator.username}: {utilizator.cod}")
+    # DEBUG: la depanare vedem când a primit contul un cod nou. Codul în sine nu intră în log: cine citește
+    # logurile ar putea confirma contul altcuiva.
+    logger.debug(f"Cod de confirmare nou pentru {utilizator.username}")
 
     # Linkul complet, cu http://127.0.0.1:8000 în față, pentru că îl deschidem din clientul de e-mail
     link = request.build_absolute_uri(reverse("confirma_mail", args=[utilizator.cod]))
@@ -852,26 +863,34 @@ def login_view(request):
     suspendat_pana_la = None
     if request.method == "POST":
         # Laboratorul 7, Task 3: încercările vechi se șterg, iar un cont suspendat nu se poate loga până la T
-        username = request.POST.get("username", "")
+        username = normalizeaza_username(request.POST.get("username", ""))
         sterge_incercari_vechi(username)
-        suspendat_pana_la = verifica_suspendarea(Utilizator.objects.filter(username=username).first())
-        form = LoginForm(data=request.POST, request=request)
+        utilizator = Utilizator.objects.filter(username=username).first()
+        suspendat_pana_la = verifica_suspendarea(utilizator)
         if suspendat_pana_la is not None:
-            pass  # nu verificăm parola: contul e suspendat temporar (mesajul e lângă formular)
-        elif form.is_valid():
-            utilizator = form.get_user()
-            login_reusit(utilizator)  # contorul de încercări eșuate se resetează
-            login(request, utilizator)
-            # „ține-mă logat”: sesiunea durează o zi; altfel expiră la închiderea browserului (Cursul 6, slide 15)
-            request.session.set_expiry(O_ZI if form.cleaned_data.get("ramane_logat") else 0)
-            salveaza_profil_in_sesiune(request, utilizator)
-            # INFO: logările utilizatorilor (exemplul de pe Cursul 7, slide-ul 28)
-            logger.info(f"Login: {utilizator.username}, IP {request.ip}")
-            return redirect("profil")
-        elif form.has_error("__all__", code="invalid_login"):
-            # WARNING: o încercare eșuată nu strică nimic, dar multe la rând pot fi cineva care ghicește parola
-            logger.warning(f"Login eșuat pentru „{username}”, IP {request.ip}")
-            suspendat_pana_la = login_esuat(request, username)
+            # Contul e suspendat temporar (mesajul e lângă formular). Formularul nu primește datele trimise,
+            # doar username-ul ca valoare inițială, deci nu se validează și parola nu se verifică: pagina
+            # arată la fel pentru parola bună și pentru cea greșită, altfel ar spune când a fost ghicită.
+            form = LoginForm(initial={"username": username})
+        else:
+            # timpul T a trecut: contul se deblochează abia acum, la această încercare de login (fișa)
+            if utilizator is not None and utilizator.suspendat_pana_la is not None:
+                deblocheaza(utilizator)
+            form = LoginForm(data=request.POST, request=request)
+            if form.is_valid():
+                utilizator = form.get_user()
+                login_reusit(utilizator)  # contorul de încercări eșuate se resetează
+                login(request, utilizator)
+                # „ține-mă logat”: sesiunea durează o zi; altfel expiră la închiderea browserului (Cursul 6, slide 15)
+                request.session.set_expiry(O_ZI if form.cleaned_data.get("ramane_logat") else 0)
+                salveaza_profil_in_sesiune(request, utilizator)
+                # INFO: logările utilizatorilor (exemplul de pe Cursul 7, slide-ul 28)
+                logger.info(f"Login: {utilizator.username}, IP {request.ip}")
+                return redirect("profil")
+            if form.has_error("__all__", code="invalid_login"):
+                # WARNING: o încercare eșuată nu strică nimic, dar multe la rând pot fi cineva care ghicește parola
+                logger.warning(f"Login eșuat pentru „{username}”, IP {request.ip}")
+                suspendat_pana_la = login_esuat(request, username)
     else:
         form = LoginForm()
     # parola era corectă, dar e-mailul e neconfirmat: pagina arată și butonul de retrimitere
@@ -882,9 +901,9 @@ def login_view(request):
 def cere_deblocare(request):
     """Laboratorul 7, Task 3: butonul de lângă formularul de login (POST) și linkul „cere deblocare”
     din mailul de suspendare (GET) trimit mailul cu linkul de deblocare."""
-    username = request.POST.get("username") or request.GET.get("username", "")
+    username = normalizeaza_username(request.POST.get("username") or request.GET.get("username", ""))
     utilizator = Utilizator.objects.filter(username=username).first()
-    if utilizator is not None and verifica_suspendarea(utilizator) is not None:
+    if verifica_suspendarea(utilizator) is not None:
         trimite_mail_deblocare(request, utilizator)
     # același mesaj pentru orice username, ca pagina să nu spună ce conturi există sau sunt suspendate
     messages.info(request, "Dacă acest cont e blocat temporar, am trimis pe e-mail un link de deblocare.")
@@ -894,8 +913,8 @@ def cere_deblocare(request):
 def deblocare(request, cod):
     """Linkul de deblocare din mail: /deblocare/<cod>/. Merge o singură dată și doar cât contul e suspendat."""
     utilizator = Utilizator.objects.filter(cod_deblocare=cod).first()
-    if utilizator is None or verifica_suspendarea(utilizator) is None:
-        # cod folosit deja, inexistent, sau contul s-a deblocat între timp (după T)
+    if verifica_suspendarea(utilizator) is None:
+        # Codul lipsește, a fost folosit deja sau timpul de suspendare a trecut.
         messages.error(request, "Linkul de deblocare nu mai e valabil.")
     else:
         deblocheaza(utilizator)
@@ -978,7 +997,11 @@ def interzis(request):
 
 def acorda_oferta(request):
     """Click pe bannerul „oferta reducere 50%”: utilizatorul logat primește permisiunea vizualizeaza_oferta
-    (Cursul 8, slide-urile 8-9: user_permissions.add) și ajunge pe pagina ofertei."""
+    (Cursul 8, slide-urile 8-9: user_permissions.add) și ajunge pe pagina ofertei.
+    Bannerul e un formular POST cu {% csrf_token %}: o cerere GET (un link sau o imagine de pe alt site
+    care cere adresa asta) nu schimbă permisiunile, doar duce pe pagina principală."""
+    if request.method != "POST":
+        return redirect("index")
     if not request.user.is_authenticated:
         return redirect("login")
     request.user.user_permissions.add(Permission.objects.get(codename="vizualizeaza_oferta"))

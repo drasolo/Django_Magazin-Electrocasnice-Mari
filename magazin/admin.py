@@ -2,6 +2,7 @@ import csv
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.urls import reverse_lazy
 
@@ -225,11 +226,30 @@ class UtilizatorAdmin(UserAdmin):
         ("Blocarea (laboratorul 8)", {"fields": ("blocat", "data_blocarii")}),
     )
 
+    # codurile din mailuri: cine le vede poate confirma sau debloca un cont străin, deci moderatorul nu le vede
+    CAMPURI_SECRETE = ("cod", "cod_generat_la", "cod_deblocare")
+
     def e_moderator(self, request):
         return not request.user.is_superuser and request.user.groups.filter(name="Moderatori").exists()
 
+    def get_fieldsets(self, request, obj=None):
+        """Moderatorul vede fișa utilizatorului fără CAMPURI_SECRETE (nici măcar doar de citit)."""
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None or not self.e_moderator(request):
+            return fieldsets
+        return [(titlu, {**optiuni, "fields": [camp for camp in optiuni["fields"] if camp not in self.CAMPURI_SECRETE]})
+                for titlu, optiuni in fieldsets]
+
+    def user_change_password(self, request, id, form_url=""):
+        """Pagina de schimbare a parolei (…/utilizator/<id>/password/) e refuzată moderatorilor: fișa le dă voie
+        să schimbe doar nume, prenume, e-mail și blocarea. UserAdmin verifică aici doar dreptul change_utilizator,
+        pe care moderatorii îl au. PermissionDenied dă răspunsul 403 (Cursul 8, slide-ul 13)."""
+        if self.e_moderator(request):
+            raise PermissionDenied
+        return super().user_change_password(request, id, form_url)
+
     def get_readonly_fields(self, request, obj=None):
-        """Moderatorii văd tot, dar schimbă doar CAMPURI_MODERATOR (Cursul 8, slide-urile 23 și 25).
+        """Moderatorii văd restul câmpurilor (fără CAMPURI_SECRETE), dar schimbă doar CAMPURI_MODERATOR (Cursul 8, slide-urile 23 și 25).
         data_blocarii nu se scrie de mână de nimeni: o pune save_model."""
         readonly = list(super().get_readonly_fields(request, obj)) + ["data_blocarii"]
         if obj is not None and self.e_moderator(request):

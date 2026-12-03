@@ -26,7 +26,7 @@ Zona de cod pusă în `try...except` e salvarea unui mesaj de contact în folder
 
 ## Laboratorul 8, Task 2: grupurile și utilizatorul de demonstrație (cerințele 8.2.1-8.2.5)
 
-Grupurile `Administratori_produse` (toate permisiunile pe produse: add, change, delete, view) și `Administratori_site` (toate permisiunile) sunt create prin program, într-o migrare de date (`0010_grupuri_lab8`). Tot ea creează utilizatorul `produse_demo` (parola `Produse2026!`) în `Administratori_produse` și pune superuserii existenți (`admin`) în `Administratori_site`, ca să poată deschide /log și /info. Fără drept, /produse/adauga răspunde cu pagina 403 („Eroare adaugare produse”, „Nu ai voie să adaugi electrocasnice”), iar /log și /info cu pagina 403 și un mesaj potrivit. Meniul arată linkurile spre ele doar celor care au dreptul.
+Grupurile `Administratori_produse` (toate permisiunile pe produse: add, change, delete, view) și `Administratori_site` (toate permisiunile) sunt create prin program, într-o migrare de date (`0010_grupuri_lab8`). Tot ea creează utilizatorul `produse_demo` (parola `Produse2026!`) în `Administratori_produse` și pune superuserii existenți (`admin`) în `Administratori_site`, ca să poată deschide /log și /info. Fără drept, /produse/adauga răspunde cu pagina 403 („Eroare adaugare produse”, „Nu ai voie să adaugi electrocasnice”), iar /log, /info și /mesaje (mesajele de contact au date personale) cu pagina 403 și un mesaj potrivit. Meniul arată linkurile spre ele doar celor care au dreptul.
 
 ## Laboratorul 8, Task 4: moderatorii și blocarea (cerințele 8.4.1-8.4.7)
 

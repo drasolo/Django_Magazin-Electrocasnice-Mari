@@ -23,10 +23,164 @@ from .validatori import (
     telefon_valid,
 )
 
+
+# ---- Laboratorul 5, Task 2: filtrarea produselor ----
+
+
+# Câte produse pe pagină se pot alege: toate se împart exact la 1, 2 și 3 coloane, ca rândurile să fie pline
+PRODUSE_PE_PAGINA = [6, 12, 18, 24]
+
+
+class FiltruProduseForm(forms.Form):
+    """Filtre pentru toate câmpurile produselor. Formularul e GET, deci filtrele ajung în URL, ca sortarea.
+    Toate câmpurile sunt opționale: un câmp gol nu filtrează nimic."""
+
+    nume = forms.CharField(
+        required=False, max_length=100, label="Numele conține",
+        error_messages={"max_length": "Textul căutat are cel mult 100 de caractere."},
+    )
+    cod_model = forms.CharField(
+        required=False, max_length=30, label="Codul modelului conține",
+        error_messages={"max_length": "Codul modelului are cel mult 30 de caractere."},
+    )
+    pret_min = forms.DecimalField(
+        required=False, min_value=0, label="Preț minim (lei)",
+        error_messages={"min_value": "Prețul minim nu poate fi negativ.", "invalid": "Prețul minim trebuie să fie un număr."},
+    )
+    pret_max = forms.DecimalField(
+        required=False, min_value=0, label="Preț maxim (lei)",
+        error_messages={"min_value": "Prețul maxim nu poate fi negativ.", "invalid": "Prețul maxim trebuie să fie un număr."},
+    )
+    # categoria: pe paginile categoriilor devine ascunsă și readonly (vezi __init__)
+    categorie = forms.ModelChoiceField(
+        queryset=Categorie.objects.all(), required=False, empty_label="toate",
+        error_messages={"invalid_choice": "Categoria aleasă nu există."},
+    )
+    # filtrul pe un ForeignKey: brandul
+    brand = forms.ModelChoiceField(
+        queryset=Brand.objects.all(), required=False, empty_label="toate",
+        error_messages={"invalid_choice": "Brandul ales nu există."},
+    )
+    clasa_energetica = forms.ChoiceField(
+        required=False, label="Clasa energetică", choices=[("", "oricare")] + Produs.ClasaEnergetica.choices,
+        error_messages={"invalid_choice": "Clasa energetică e o literă între A și G."},
+    )
+    culoare = forms.ChoiceField(
+        required=False, choices=[("", "oricare")] + Produs.Culoare.choices,
+        error_messages={"invalid_choice": "Alegeți o culoare din listă."},
+    )
+    incorporabil = forms.ChoiceField(
+        required=False, label="Încorporabil", choices=[("", "oricare"), ("da", "da"), ("nu", "nu")],
+        error_messages={"invalid_choice": "Alegeți da sau nu."},
+    )
+    capacitate_min = forms.IntegerField(
+        required=False, min_value=0, label="Capacitate minimă",
+        error_messages={"min_value": "Capacitatea nu poate fi negativă.", "invalid": "Capacitatea e un număr întreg."},
+    )
+    garantie_min = forms.IntegerField(
+        required=False, min_value=0, label="Garanție minimă (luni)",
+        error_messages={"min_value": "Garanția nu poate fi negativă.", "invalid": "Garanția e un număr întreg de luni."},
+    )
+    stoc_min = forms.IntegerField(
+        required=False, min_value=0, label="Stoc minim (bucăți)",
+        error_messages={"min_value": "Stocul nu poate fi negativ.", "invalid": "Stocul e un număr întreg de bucăți."},
+    )
+    latime_max = forms.IntegerField(
+        required=False, min_value=1, label="Lățime maximă (mm)",
+        error_messages={"min_value": "Lățimea trebuie să fie pozitivă.", "invalid": "Lățimea e un număr întreg de milimetri."},
+    )
+    inaltime_max = forms.IntegerField(
+        required=False, min_value=1, label="Înălțime maximă (mm)",
+        error_messages={"min_value": "Înălțimea trebuie să fie pozitivă.", "invalid": "Înălțimea e un număr întreg de milimetri."},
+    )
+    adancime_max = forms.IntegerField(
+        required=False, min_value=1, label="Adâncime maximă (mm)",
+        error_messages={"min_value": "Adâncimea trebuie să fie pozitivă.", "invalid": "Adâncimea e un număr întreg de milimetri."},
+    )
+    # serviciile: relația many-to-many; rămân produsele care oferă serviciul ales
+    serviciu = forms.ModelChoiceField(
+        queryset=ServiciuAditional.objects.all(), required=False, empty_label="oricare", label="Oferă serviciul",
+        error_messages={"invalid_choice": "Serviciul ales nu există."},
+    )
+    # tagurile (ArrayField, laboratorul 4): câte o căsuță pentru fiecare tag existent (alegerile se pun în __init__).
+    # Rămân produsele care au toate tagurile bifate; linkurile ?tag=X de la laboratorul 4 completează același câmp.
+    tag = forms.MultipleChoiceField(
+        required=False, label="Taguri (toate bifate)", widget=forms.CheckboxSelectMultiple,
+        error_messages={"invalid_choice": "Niciun produs nu are tagul „%(value)s”.",
+                        "invalid_list": "Tagurile trebuie trimise ca listă de valori."},
+    )
+    imagine = forms.ChoiceField(
+        required=False, label="Imagine", choices=[("", "oricare"), ("da", "cu imagine"), ("nu", "fără imagine")],
+        error_messages={"invalid_choice": "Alegeți cu imagine sau fără imagine."},
+    )
+    adaugat_dupa = forms.DateField(
+        required=False, label="Adăugat după", widget=forms.DateInput(attrs={"type": "date"}),
+        error_messages={"invalid": "Data nu e validă."},
+    )
+    # afișarea: câte produse pe pagină și pe câte coloane (ChoiceField, cum scrie în fișă).
+    # Valorile vin ca text ("12"); view-ul le transformă în numere cu int().
+    pe_pagina = forms.ChoiceField(
+        label="Produse pe pagină", required=False, choices=[(n, n) for n in PRODUSE_PE_PAGINA],
+        error_messages={"invalid_choice": "Alegeți 6, 12, 18 sau 24 de produse pe pagină."},
+    )
+    coloane = forms.ChoiceField(
+        label="Coloane", required=False, choices=[(3, 3), (2, 2), (1, 1)],
+        error_messages={"invalid_choice": "Alegeți 1, 2 sau 3 coloane."},
+    )
+    # valoarea anterioară a lui pe_pagina, ca să observăm când utilizatorul o schimbă
+    pe_pagina_anterior = forms.IntegerField(
+        required=False, widget=forms.HiddenInput,
+        error_messages={"invalid": "Valoarea anterioară a numărului de produse pe pagină nu e un număr."},
+    )
+
+    def __init__(self, *args, categorie=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # alegerile pentru taguri: toate valorile distincte din vectorii produselor, în ordine alfabetică
+        taguri = set()
+        for taguri_produs in Produs.objects.values_list("taguri", flat=True):
+            taguri.update(taguri_produs or [])
+        self.fields["tag"].choices = [(tag, tag) for tag in sorted(taguri)]
+        if categorie is not None:
+            # Pe pagina unei categorii: câmpul e setat la ea, ascuns și readonly
+            self.fields["categorie"].widget = forms.HiddenInput(attrs={"readonly": True})
+            self.fields["categorie"].initial = categorie.id
+
+    # validările pe câmpuri (minim 3), cu mesajele noastre
+
+    def clean_nume(self):
+        nume = self.cleaned_data["nume"]
+        if nume and not re.fullmatch(r"[^\W_][\w .-]*", nume):
+            raise forms.ValidationError("Numele căutat poate conține doar litere, cifre, spații, punct și cratimă.")
+        return nume
+
+    def clean_cod_model(self):
+        cod = self.cleaned_data["cod_model"]
+        if cod and not re.fullmatch(r"[A-Za-z0-9-]+", cod):
+            raise forms.ValidationError("Codul modelului conține doar litere, cifre și cratimă (de exemplu FR-BO).")
+        return cod
+
+    def clean_tag(self):
+        # ?tag=NoFrost&tag=NoFrost: dict.fromkeys scoate tagurile repetate și păstrează ordinea lor
+        return list(dict.fromkeys(self.cleaned_data["tag"]))
+
+    def clean_adaugat_dupa(self):
+        data = self.cleaned_data["adaugat_dupa"]
+        if data and data > date.today():
+            raise forms.ValidationError("Data nu poate fi în viitor.")
+        return data
+
+    def clean(self):
+        date_form = super().clean()
+        pret_min, pret_max = date_form.get("pret_min"), date_form.get("pret_max")
+        if pret_min is not None and pret_max is not None and pret_min > pret_max:
+            self.add_error("pret_max", "Prețul maxim trebuie să fie cel puțin cât prețul minim.")
+        return date_form
+
+
+# ---- Laboratorul 5, Task 3: pagina de contact ----
+
+
 EMAILURI_TEMPORARE = ("guerillamail.com", "yopmail.com")
-
-
-# ---------- Laboratorul 5, Task 3: pagina de contact ----------
 
 
 class ContactForm(forms.Form):
@@ -229,159 +383,7 @@ class ContactForm(forms.Form):
         return date_form
 
 
-# ---------- Laboratorul 5, Task 2: filtrarea produselor ----------
-
-# Câte produse pe pagină se pot alege: toate se împart exact la 1, 2 și 3 coloane, ca rândurile să fie pline
-PRODUSE_PE_PAGINA = [6, 12, 18, 24]
-
-
-class FiltruProduseForm(forms.Form):
-    """Filtre pentru toate câmpurile produselor. Formularul e GET, deci filtrele ajung în URL, ca sortarea.
-    Toate câmpurile sunt opționale: un câmp gol nu filtrează nimic."""
-
-    nume = forms.CharField(
-        required=False, max_length=100, label="Numele conține",
-        error_messages={"max_length": "Textul căutat are cel mult 100 de caractere."},
-    )
-    cod_model = forms.CharField(
-        required=False, max_length=30, label="Codul modelului conține",
-        error_messages={"max_length": "Codul modelului are cel mult 30 de caractere."},
-    )
-    pret_min = forms.DecimalField(
-        required=False, min_value=0, label="Preț minim (lei)",
-        error_messages={"min_value": "Prețul minim nu poate fi negativ.", "invalid": "Prețul minim trebuie să fie un număr."},
-    )
-    pret_max = forms.DecimalField(
-        required=False, min_value=0, label="Preț maxim (lei)",
-        error_messages={"min_value": "Prețul maxim nu poate fi negativ.", "invalid": "Prețul maxim trebuie să fie un număr."},
-    )
-    # categoria: pe paginile categoriilor devine ascunsă și readonly (vezi __init__)
-    categorie = forms.ModelChoiceField(
-        queryset=Categorie.objects.all(), required=False, empty_label="toate",
-        error_messages={"invalid_choice": "Categoria aleasă nu există."},
-    )
-    # filtrul pe un ForeignKey: brandul
-    brand = forms.ModelChoiceField(
-        queryset=Brand.objects.all(), required=False, empty_label="toate",
-        error_messages={"invalid_choice": "Brandul ales nu există."},
-    )
-    clasa_energetica = forms.ChoiceField(
-        required=False, label="Clasa energetică", choices=[("", "oricare")] + Produs.ClasaEnergetica.choices,
-        error_messages={"invalid_choice": "Clasa energetică e o literă între A și G."},
-    )
-    culoare = forms.ChoiceField(
-        required=False, choices=[("", "oricare")] + Produs.Culoare.choices,
-        error_messages={"invalid_choice": "Alegeți o culoare din listă."},
-    )
-    incorporabil = forms.ChoiceField(
-        required=False, label="Încorporabil", choices=[("", "oricare"), ("da", "da"), ("nu", "nu")],
-        error_messages={"invalid_choice": "Alegeți da sau nu."},
-    )
-    capacitate_min = forms.IntegerField(
-        required=False, min_value=0, label="Capacitate minimă",
-        error_messages={"min_value": "Capacitatea nu poate fi negativă.", "invalid": "Capacitatea e un număr întreg."},
-    )
-    garantie_min = forms.IntegerField(
-        required=False, min_value=0, label="Garanție minimă (luni)",
-        error_messages={"min_value": "Garanția nu poate fi negativă.", "invalid": "Garanția e un număr întreg de luni."},
-    )
-    stoc_min = forms.IntegerField(
-        required=False, min_value=0, label="Stoc minim (bucăți)",
-        error_messages={"min_value": "Stocul nu poate fi negativ.", "invalid": "Stocul e un număr întreg de bucăți."},
-    )
-    latime_max = forms.IntegerField(
-        required=False, min_value=1, label="Lățime maximă (mm)",
-        error_messages={"min_value": "Lățimea trebuie să fie pozitivă.", "invalid": "Lățimea e un număr întreg de milimetri."},
-    )
-    inaltime_max = forms.IntegerField(
-        required=False, min_value=1, label="Înălțime maximă (mm)",
-        error_messages={"min_value": "Înălțimea trebuie să fie pozitivă.", "invalid": "Înălțimea e un număr întreg de milimetri."},
-    )
-    adancime_max = forms.IntegerField(
-        required=False, min_value=1, label="Adâncime maximă (mm)",
-        error_messages={"min_value": "Adâncimea trebuie să fie pozitivă.", "invalid": "Adâncimea e un număr întreg de milimetri."},
-    )
-    # serviciile: relația many-to-many; rămân produsele care oferă serviciul ales
-    serviciu = forms.ModelChoiceField(
-        queryset=ServiciuAditional.objects.all(), required=False, empty_label="oricare", label="Oferă serviciul",
-        error_messages={"invalid_choice": "Serviciul ales nu există."},
-    )
-    # tagurile (ArrayField, laboratorul 4): câte o căsuță pentru fiecare tag existent (alegerile se pun în __init__).
-    # Rămân produsele care au toate tagurile bifate; linkurile ?tag=X de la laboratorul 4 completează același câmp.
-    tag = forms.MultipleChoiceField(
-        required=False, label="Taguri (toate bifate)", widget=forms.CheckboxSelectMultiple,
-        error_messages={"invalid_choice": "Niciun produs nu are tagul „%(value)s”.",
-                        "invalid_list": "Tagurile trebuie trimise ca listă de valori."},
-    )
-    imagine = forms.ChoiceField(
-        required=False, label="Imagine", choices=[("", "oricare"), ("da", "cu imagine"), ("nu", "fără imagine")],
-        error_messages={"invalid_choice": "Alegeți cu imagine sau fără imagine."},
-    )
-    adaugat_dupa = forms.DateField(
-        required=False, label="Adăugat după", widget=forms.DateInput(attrs={"type": "date"}),
-        error_messages={"invalid": "Data nu e validă."},
-    )
-    # afișarea: câte produse pe pagină și pe câte coloane (ChoiceField, cum scrie în fișă).
-    # Valorile vin ca text ("12"); view-ul le transformă în numere cu int().
-    pe_pagina = forms.ChoiceField(
-        label="Produse pe pagină", required=False, choices=[(n, n) for n in PRODUSE_PE_PAGINA],
-        error_messages={"invalid_choice": "Alegeți 6, 12, 18 sau 24 de produse pe pagină."},
-    )
-    coloane = forms.ChoiceField(
-        label="Coloane", required=False, choices=[(3, 3), (2, 2), (1, 1)],
-        error_messages={"invalid_choice": "Alegeți 1, 2 sau 3 coloane."},
-    )
-    # valoarea anterioară a lui pe_pagina, ca să observăm când utilizatorul o schimbă
-    pe_pagina_anterior = forms.IntegerField(
-        required=False, widget=forms.HiddenInput,
-        error_messages={"invalid": "Valoarea anterioară a numărului de produse pe pagină nu e un număr."},
-    )
-
-    def __init__(self, *args, categorie=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        # alegerile pentru taguri: toate valorile distincte din vectorii produselor, în ordine alfabetică
-        taguri = set()
-        for taguri_produs in Produs.objects.values_list("taguri", flat=True):
-            taguri.update(taguri_produs or [])
-        self.fields["tag"].choices = [(tag, tag) for tag in sorted(taguri)]
-        if categorie is not None:
-            # Pe pagina unei categorii: câmpul e setat la ea, ascuns și readonly
-            self.fields["categorie"].widget = forms.HiddenInput(attrs={"readonly": True})
-            self.fields["categorie"].initial = categorie.id
-
-    # validările pe câmpuri (minim 3), cu mesajele noastre
-
-    def clean_nume(self):
-        nume = self.cleaned_data["nume"]
-        if nume and not re.fullmatch(r"[^\W_][\w .-]*", nume):
-            raise forms.ValidationError("Numele căutat poate conține doar litere, cifre, spații, punct și cratimă.")
-        return nume
-
-    def clean_cod_model(self):
-        cod = self.cleaned_data["cod_model"]
-        if cod and not re.fullmatch(r"[A-Za-z0-9-]+", cod):
-            raise forms.ValidationError("Codul modelului conține doar litere, cifre și cratimă (de exemplu FR-BO).")
-        return cod
-
-    def clean_tag(self):
-        # ?tag=NoFrost&tag=NoFrost: dict.fromkeys scoate tagurile repetate și păstrează ordinea lor
-        return list(dict.fromkeys(self.cleaned_data["tag"]))
-
-    def clean_adaugat_dupa(self):
-        data = self.cleaned_data["adaugat_dupa"]
-        if data and data > date.today():
-            raise forms.ValidationError("Data nu poate fi în viitor.")
-        return data
-
-    def clean(self):
-        date_form = super().clean()
-        pret_min, pret_max = date_form.get("pret_min"), date_form.get("pret_max")
-        if pret_min is not None and pret_max is not None and pret_min > pret_max:
-            self.add_error("pret_max", "Prețul maxim trebuie să fie cel puțin cât prețul minim.")
-        return date_form
-
-
-# ---------- Laboratorul 5, Task 4: adăugarea produselor cu ModelForm ----------
+# ---- Laboratorul 5, Task 4: adăugarea produselor cu ModelForm ----
 
 
 class ProdusForm(forms.ModelForm):
@@ -496,7 +498,7 @@ class ProdusForm(forms.ModelForm):
         return date_form
 
 
-# ---------- Laboratorul 6: înregistrarea, login-ul, datele contului ----------
+# ---- Laboratorul 6, Task 2: înregistrarea, login-ul, datele contului ----
 
 
 # Mesajul comun al câmpurilor obligatorii din formularele contului
@@ -628,7 +630,7 @@ class EditareDateForm(forms.ModelForm):
         return verifica_email_unic(self.cleaned_data["email"], self.instance)
 
 
-# ---------- Laboratorul 7, Task 2: ofertele trimise prin mail ----------
+# ---- Laboratorul 7, Task 2: ofertele trimise prin mail ----
 
 
 class OfertaForm(forms.Form):

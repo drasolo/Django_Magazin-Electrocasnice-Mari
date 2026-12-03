@@ -245,8 +245,7 @@ class Produs(models.Model):
             models.Index(fields=["pret"], name="produs_pret_idx"),
             models.Index(fields=["nume"], name="produs_nume_idx"),
             models.Index(fields=["-data_adaugare"], name="produs_data_adaugare_idx"),
-            # Filtrarea după taguri caută în interiorul vectorului. Pentru ArrayField,
-            # PostgreSQL folosește un index GIN, nu unul obișnuit (B-tree).
+            # Pe taguri nu e index: un B-tree nu ajută la „vectorul conține X”, iar tabelul e mic
         ]
 
     def __str__(self):

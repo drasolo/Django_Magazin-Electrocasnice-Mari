@@ -15,7 +15,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.mail import EmailMultiAlternatives, send_mass_mail
-from django.core.paginator import Paginator
+from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.dispatch import receiver
 from django.db import models
 from django.http import Http404, HttpResponseForbidden
@@ -51,6 +51,10 @@ from .validatori import genereaza_cod_cerere, varsta
 
 # Loggerul aplicației, configurat în LOGGING din settings.py (Cursul 7, slide-ul 35)
 logger = logging.getLogger("magazin")
+
+
+# ---- Laboratorul 1: accesările și paginile principale ----
+
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
 LUNI = [
@@ -147,27 +151,19 @@ class Accesare:
 # Toate accesările de la pornirea serverului. Stau în memorie, deci se pierd la repornire.
 accesari = []
 
-# Proprietățile pe care le poate cere parametrul tabel din /log
-PROPRIETATI = ["id", "ip_client", "url", "parametri", "data"]
 
-
-def valoare_proprietate(accesare, proprietate):
-    if proprietate == "data":
-        return accesare.calculeaza_data(FORMAT_DATA_ORA)
-    return getattr(accesare, proprietate)
+def acasa(request):
+    """Lab 1: http://127.0.0.1:8000/ (ruta din electrocasnice/urls.py) duce la pagina principală a magazinului."""
+    return redirect("index")
 
 
 def index(request):
+    """Lab 1: pagina principală, cu descrierea magazinului."""
     return render(request, "magazin/index.html")
 
 
-def e_administrator_site(utilizator):
-    """Laboratorul 8, Task 2: doar grupul Administratori_site deschide /log, detaliile accesărilor și /info;
-    tot el trimite ofertele din /promotii (Cursul 8, slide-ul 19)."""
-    return utilizator.is_authenticated and utilizator.groups.filter(name="Administratori_site").exists()
-
-
 def info(request):
+    """Lab 1: /info, data și ora serverului (?data=zi sau ?data=timp); de la Lab 8, doar pentru Administratori_site."""
     if not e_administrator_site(request.user):
         return pagina_403(request, titlu="Eroare acces pagină",
                           mesaj_personalizat="Doar administratorii site-ului pot vedea informațiile despre server.")
@@ -176,6 +172,19 @@ def info(request):
     return render(request, "magazin/info.html", {
         "data_ora": request.accesare.calculeaza_data(FORMAT_DATA_ORA, ce),
     })
+
+
+# ---- Laboratorul 2, Task 1: /log, /accesare, /despre, /istoric ----
+
+
+# Proprietățile pe care le poate cere parametrul tabel din /log
+PROPRIETATI = ["id", "ip_client", "url", "parametri", "data"]
+
+
+def valoare_proprietate(accesare, proprietate):
+    if proprietate == "data":
+        return accesare.calculeaza_data(FORMAT_DATA_ORA)
+    return getattr(accesare, proprietate)
 
 
 def citeste_iduri(request, erori):
@@ -201,6 +210,7 @@ def pagini_site():
 
 
 def log(request):
+    """Lab 2, Task 1: /log, accesările (parametrii ultimele, accesari, iduri, dubluri, tabel); de la Lab 8, doar pentru Administratori_site."""
     if not e_administrator_site(request.user):
         return pagina_403(request, titlu="Eroare acces pagină",
                           mesaj_personalizat="Doar administratorii site-ului pot vedea accesările din /log.")
@@ -276,6 +286,7 @@ def log(request):
 
 
 def accesare(request, id):
+    """Lab 2, Task 1: /accesare<id>, toate informațiile unei accesări; de la Lab 8, doar pentru Administratori_site."""
     if not e_administrator_site(request.user):
         return pagina_403(request, titlu="Eroare acces pagină",
                           mesaj_personalizat="Doar administratorii site-ului pot vedea detaliile accesărilor.")
@@ -287,83 +298,36 @@ def accesare(request, id):
 
 
 def despre(request):
+    """Lab 2, Task 1: pagina /despre."""
     return render(request, "magazin/despre.html")
 
 
 def istoric(request):
+    """Lab 2, Task 1: pagina /istoric."""
     return render(request, "magazin/istoric.html")
 
 
+# ---- Laboratorul 2, Task 2: paginile din meniu încă în lucru ----
+
+
 def in_lucru(request, titlu):
-    """Paginile din meniu care nu sunt încă implementate."""
+    """Lab 2, Task 2: paginile din meniu care nu sunt încă implementate."""
     return render(request, "magazin/in_lucru.html", {"titlu": titlu})
 
 
 def servicii(request):
+    """Lab 2, Task 2: /servicii, pagină „în lucru”."""
     return in_lucru(request, "Servicii")
 
 
-def destinatari_oferta(categorie):
-    """Laboratorul 7, Task 2: e-mailurile utilizatorilor care au văzut cel puțin K_VIZUALIZARI_OFERTA produse
-    diferite din categorie. values("produs").distinct() numără fiecare produs o singură dată."""
-    destinatari = []
-    for utilizator in Utilizator.objects.filter(email_confirmat=True):
-        produse = utilizator.vizualizari.filter(produs__categorie=categorie).order_by().values("produs").distinct()
-        if produse.count() >= settings.K_VIZUALIZARI_OFERTA:
-            destinatari.append(utilizator.email)
-    return destinatari
-
-
-def promotii(request):
-    """Laboratorul 7, Task 2: /promotii salvează o ofertă nouă și trimite mailurile ei, pe categorii,
-    printr-un singur send_mass_mail (Cursul 7, slide-urile 21-23). Doar pentru administratori."""
-    if not e_administrator_site(request.user):
-        messages.error(request, "Ofertele se trimit doar de administratori. Logați-vă cu un cont de administrator.")
-        return redirect("login")
-    if request.method == "POST":
-        form = OfertaForm(request.POST)
-        if form.is_valid():
-            date_form = form.cleaned_data
-            oferta = Oferta.objects.create(
-                nume=date_form["nume"],
-                data_expirare=timezone.localdate() + timedelta(days=date_form["zile"]),
-                procent_reducere=date_form["procent_reducere"],
-                cod_oferta=date_form["cod_oferta"],
-            )
-            oferta.categorii.set(date_form["categorii"])
-
-            # Câte un tuplu (subiect, mesaj, expeditor, destinatari) pentru fiecare categorie: utilizatorii
-            # sunt grupați pe categorii, iar cine e eligibil la două categorii primește două mailuri.
-            mailuri = []
-            for categorie in date_form["categorii"]:
-                destinatari = destinatari_oferta(categorie)
-                if not destinatari:
-                    continue
-                text = render_to_string(settings.TEMPLATE_OFERTA_PE_CATEGORIE[categorie.nume], {
-                    "subiect": date_form["subiect"],
-                    "mesaj": date_form["mesaj"],
-                    "oferta": oferta,
-                    "categorie": categorie,
-                })
-                mailuri.append((date_form["subiect"], text, settings.DEFAULT_FROM_EMAIL, destinatari))
-            # o singură comandă pentru toate mailurile, pe o singură conexiune
-            trimise = send_mass_mail(mailuri) if mailuri else 0
-            logger.info(f"Oferta {oferta.nume}: {trimise} mailuri trimise pentru {len(mailuri)} categorii")
-            messages.success(request, f"Oferta „{oferta.nume}” a fost salvată. Mailuri trimise: {trimise}.")
-            return redirect("promotii")
-    else:
-        form = OfertaForm()
-    return render(request, "magazin/promotii.html", {"form": form, "oferte": Oferta.objects.all()[:5], "k": settings.K_VIZUALIZARI_OFERTA})
-
-
 def cos_virtual(request):
+    """Lab 2, Task 2: /cos_virtual, pagină „în lucru”."""
     return in_lucru(request, "Coș de cumpărături")
 
 
-# ---------- Produse și categorii (laboratorul 4) ----------
+# ---- Laboratorul 4, Task 3: produse și categorii ----
 
-# Pe câte coloane se afișează produsele, dacă formularul nu spune altceva
-COLOANE_IMPLICIT = 3
+
 # Coloanele după care se pot sorta produsele: valoarea din URL -> (eticheta, câmpul din model)
 COLOANE_SORTARE = {
     "data": ("data adăugării", "data_adaugare"),
@@ -374,14 +338,14 @@ COLOANE_SORTARE = {
 
 
 def eroare(request, mesaj):
-    """Pagina de eroare pentru un produs sau o categorie care nu există (cod 404)."""
+    """Lab 4, Task 3: pagina de eroare pentru un produs sau o categorie care nu există (cod 404)."""
     # WARNING: un link stricat sau o adresă scrisă greșit; pagina merge, dar cineva a cerut ceva ce nu există
     logger.warning(f"Pagină inexistentă: {request.path} ({mesaj})")
     return render(request, "magazin/eroare.html", {"mesaj": mesaj}, status=404)
 
 
 def lista_produse(request, produse, categorie=None):
-    """Filtrarea (și după taguri), sortarea și paginarea produselor.
+    """Lab 4, Task 3: filtrarea (și după taguri), sortarea și paginarea produselor.
 
     O folosesc și pagina cu toate produsele, și paginile categoriilor: fiecare îi dă
     produsele ei, iar template-ul e același (produse.html). Așa nu scriem codul de două ori.
@@ -434,8 +398,14 @@ def lista_produse(request, produse, categorie=None):
 
     # Paginarea se face pe produsele deja filtrate și sortate
     paginator = Paginator(produse.select_related("categorie", "brand"), pe_pagina)
-    # get_page tratează singur ?pagina=abc (dă prima pagină) și ?pagina=999 (dă ultima)
-    pagina = paginator.get_page(request.GET.get("pagina"))
+    # Ca pe Cursul 4, slide-ul 29: page() aruncă excepții pentru un număr greșit de pagină.
+    # ?pagina=abc (sau fără pagina) dă prima pagină, ?pagina=999 dă ultima.
+    try:
+        pagina = paginator.page(request.GET.get("pagina"))
+    except PageNotAnInteger:
+        pagina = paginator.page(1)
+    except EmptyPage:
+        pagina = paginator.page(paginator.num_pages)
 
     return render(request, "magazin/produse.html", {
         "categorie": categorie,
@@ -452,8 +422,63 @@ def lista_produse(request, produse, categorie=None):
     })
 
 
+def produse(request):
+    """Lab 4, Task 3: /produse, toate produsele, cu filtrare, sortare și paginare."""
+    return lista_produse(request, Produs.objects.all())
+
+
+def categorie(request, nume):
+    """Lab 4, Task 3: /categorii/<nume>, produsele unei categorii, în același template ca /produse."""
+    try:
+        cat = Categorie.objects.get(nume=nume)
+    except Categorie.DoesNotExist:
+        return eroare(request, f'Nu există categoria "{nume}".')
+    # Doar produsele categoriei, deci și totalurile din paginare sunt ale categoriei
+    return lista_produse(request, cat.produse.all(), cat)
+
+
+def produs(request, id):
+    """Lab 4, Task 3: /produse/<id>, pagina unui produs; de la Lab 7, salvează și vizualizarea."""
+    try:
+        prod = Produs.objects.select_related("categorie", "brand").get(id=id)
+    except Produs.DoesNotExist:
+        return eroare(request, f"Nu există produsul cu id-ul {id}.")
+
+    # Laboratorul 7, Task 2: o vizualizare se salvează doar aici, pe pagina proprie a produsului,
+    # și doar pentru un utilizator logat (altfel n-avem cui s-o atribuim)
+    if request.user.is_authenticated:
+        # Fișa cere „ultimele N produse vizualizate”: un produs deschis din nou nu ocupă un loc în plus.
+        # Rândul lui mai vechi se șterge, iar cel nou îl pune la sfârșit, ca cea mai recentă vizualizare.
+        Vizualizare.objects.filter(utilizator=request.user, produs=prod).delete()
+        Vizualizare.objects.create(utilizator=request.user, produs=prod)
+        # se păstrează doar ultimele N; dacă s-au depășit, se șterge cea mai veche
+        vizualizari = Vizualizare.objects.filter(utilizator=request.user).order_by("data", "id")
+        if vizualizari.count() > settings.N_VIZUALIZARI:
+            vizualizari.first().delete()
+
+    # K produse alese aleator din aceeași categorie. order_by("?") amestecă rândurile în SQL.
+    similare = (
+        Produs.objects.filter(categorie=prod.categorie)
+        .exclude(id=prod.id)
+        .order_by("?")[:settings.K_PRODUSE_SIMILARE]
+    )
+    azi = timezone.localdate()
+    return render(request, "magazin/produs.html", {
+        "produs": prod,
+        "similare": similare,
+        "promotii_active": prod.promotii.filter(data_inceput__lte=azi, data_sfarsit__gte=azi),
+    })
+
+
+# ---- Laboratorul 5, Task 2: filtrarea produselor ----
+
+
+# Pe câte coloane se afișează produsele, dacă formularul nu spune altceva
+COLOANE_IMPLICIT = 3
+
+
 def filtreaza(produse, f, categorie):
-    """Aplică filtrele completate din formular, câte un filter() pentru fiecare câmp."""
+    """Lab 5, Task 2: aplică filtrele completate din formular, câte un filter() pentru fiecare câmp."""
     if categorie is None and f["categorie"]:
         produse = produse.filter(categorie=f["categorie"])
     if f["nume"]:
@@ -499,52 +524,8 @@ def filtreaza(produse, f, categorie):
     return produse
 
 
-def produse(request):
-    return lista_produse(request, Produs.objects.all())
+# ---- Laboratorul 5, Task 3: pagina de contact și /mesaje ----
 
-
-def categorie(request, nume):
-    try:
-        cat = Categorie.objects.get(nume=nume)
-    except Categorie.DoesNotExist:
-        return eroare(request, f'Nu există categoria "{nume}".')
-    # Doar produsele categoriei, deci și totalurile din paginare sunt ale categoriei
-    return lista_produse(request, cat.produse.all(), cat)
-
-
-def produs(request, id):
-    try:
-        prod = Produs.objects.select_related("categorie", "brand").get(id=id)
-    except Produs.DoesNotExist:
-        return eroare(request, f"Nu există produsul cu id-ul {id}.")
-
-    # Laboratorul 7, Task 2: o vizualizare se salvează doar aici, pe pagina proprie a produsului,
-    # și doar pentru un utilizator logat (altfel n-avem cui s-o atribuim)
-    if request.user.is_authenticated:
-        # Fișa cere „ultimele N produse vizualizate”: un produs deschis din nou nu ocupă un loc în plus.
-        # Rândul lui mai vechi se șterge, iar cel nou îl pune la sfârșit, ca cea mai recentă vizualizare.
-        Vizualizare.objects.filter(utilizator=request.user, produs=prod).delete()
-        Vizualizare.objects.create(utilizator=request.user, produs=prod)
-        # se păstrează doar ultimele N; dacă s-au depășit, se șterge cea mai veche
-        vizualizari = Vizualizare.objects.filter(utilizator=request.user).order_by("data", "id")
-        if vizualizari.count() > settings.N_VIZUALIZARI:
-            vizualizari.first().delete()
-
-    # K produse alese aleator din aceeași categorie. order_by("?") amestecă rândurile în SQL.
-    similare = (
-        Produs.objects.filter(categorie=prod.categorie)
-        .exclude(id=prod.id)
-        .order_by("?")[:settings.K_PRODUSE_SIMILARE]
-    )
-    azi = timezone.localdate()
-    return render(request, "magazin/produs.html", {
-        "produs": prod,
-        "similare": similare,
-        "promotii_active": prod.promotii.filter(data_inceput__lte=azi, data_sfarsit__gte=azi),
-    })
-
-
-# ---------- Laboratorul 5, Task 3: pagina de contact ----------
 
 # Folderul cu mesajele primite, în folderul aplicației, cu câte un subfolder pentru fiecare departament
 FOLDER_MESAJE = Path(__file__).resolve().parent / "Mesaje_nerezolvate"
@@ -618,6 +599,7 @@ def salveaza_mesaj(request, date):
 
 
 def contact(request):
+    """Lab 5, Task 3: pagina de contact; mesajul valid se salvează ca JSON în folderul departamentului."""
     if request.method == "POST":
         # request.FILES aduce imaginile încărcate
         form = ContactForm(request.POST, request.FILES)
@@ -653,8 +635,12 @@ def contact(request):
 
 
 def mesaje(request):
-    """/mesaje?departament=Service&an=2026&luna=11&zi=26: mesajele unui departament dintr-o perioadă.
+    """Lab 5, Task 3: /mesaje?departament=Service&an=2026&luna=11&zi=26: mesajele unui departament dintr-o perioadă.
     Se poate da doar anul, anul și luna, sau anul, luna și ziua."""
+    # Mesajele au date personale (e-mail, IP), deci le văd doar administratorii site-ului, ca /log și /info
+    if not e_administrator_site(request.user):
+        return pagina_403(request, titlu="Eroare acces pagină",
+                          mesaj_personalizat="Doar administratorii site-ului pot citi mesajele de contact.")
     departamente = Departament.objects.all()
     nume_dep = request.GET.get("departament")
     an, luna, zi = (request.GET.get(p, "") for p in ("an", "luna", "zi"))
@@ -704,10 +690,11 @@ def mesaje(request):
     })
 
 
-# ---------- Laboratorul 5, Task 4: adăugarea unui produs cu ModelForm ----------
+# ---- Laboratorul 5, Task 4: adăugarea unui produs cu ModelForm ----
 
 
 def adauga_produs(request):
+    """Lab 5, Task 4: adăugarea unui produs cu ProdusForm (ModelForm); de la Lab 8, doar cu dreptul add_produs."""
     # Laboratorul 8, Task 2: doar cine are dreptul de a adăuga produse (Cursul 8, slide-ul 10)
     if not request.user.has_perm("magazin.add_produs"):
         return pagina_403(request, titlu="Eroare adaugare produse", mesaj_personalizat="Nu ai voie să adaugi electrocasnice")
@@ -729,7 +716,8 @@ def adauga_produs(request):
     return render(request, "magazin/adauga_produs.html", {"form": form})
 
 
-# ---------- Laboratorul 6: înregistrarea, login-ul, profilul ----------
+# ---- Laboratorul 6, Task 2: înregistrarea, login-ul, profilul ----
+
 
 O_ZI = 24 * 60 * 60  # în secunde
 
@@ -754,6 +742,7 @@ def salveaza_profil_in_sesiune(request, utilizator):
 
 
 def inregistrare(request):
+    """Lab 6, Task 2: înregistrarea; de la Lab 7, contul nou primește mailul de confirmare."""
     if request.method == "POST":
         form = InregistrareForm(request.POST)
         if form.is_valid():
@@ -783,8 +772,102 @@ def inregistrare(request):
     return render(request, "magazin/inregistrare.html", {"form": form})
 
 
+def login_view(request):
+    """Lab 6, Task 2: login-ul; de la Lab 7, cu e-mailul confirmat și cu suspendarea după logări eșuate."""
+    suspendat_pana_la = None
+    if request.method == "POST":
+        # Laboratorul 7, Task 3: încercările vechi se șterg, iar un cont suspendat nu se poate loga până la T
+        username = normalizeaza_username(request.POST.get("username", ""))
+        sterge_incercari_vechi(username)
+        utilizator = Utilizator.objects.filter(username=username).first()
+        suspendat_pana_la = verifica_suspendarea(utilizator)
+        if suspendat_pana_la is not None:
+            # Contul e suspendat temporar (mesajul e lângă formular). Formularul nu primește datele trimise,
+            # doar username-ul ca valoare inițială, deci nu se validează și parola nu se verifică: pagina
+            # arată la fel pentru parola bună și pentru cea greșită, altfel ar spune când a fost ghicită.
+            form = LoginForm(initial={"username": username})
+        else:
+            # timpul T a trecut: contul se deblochează abia acum, la această încercare de login (fișa)
+            if utilizator is not None and utilizator.suspendat_pana_la is not None:
+                deblocheaza(utilizator)
+            form = LoginForm(data=request.POST, request=request)
+            if form.is_valid():
+                utilizator = form.get_user()
+                login_reusit(utilizator)  # contorul de încercări eșuate se resetează
+                login(request, utilizator)
+                # „ține-mă logat”: sesiunea durează o zi; altfel expiră la închiderea browserului (Cursul 6, slide 15)
+                request.session.set_expiry(O_ZI if form.cleaned_data.get("ramane_logat") else 0)
+                salveaza_profil_in_sesiune(request, utilizator)
+                # INFO: logările utilizatorilor (exemplul de pe Cursul 7, slide-ul 28)
+                logger.info(f"Login: {utilizator.username}, IP {request.ip}")
+                return redirect("profil")
+            if form.has_error("__all__", code="invalid_login"):
+                # WARNING: o încercare eșuată nu strică nimic, dar multe la rând pot fi cineva care ghicește parola
+                logger.warning(f"Login eșuat pentru „{username}”, IP {request.ip}")
+                suspendat_pana_la = login_esuat(request, username)
+    else:
+        form = LoginForm()
+    # parola era corectă, dar e-mailul e neconfirmat: pagina arată și butonul de retrimitere
+    neconfirmat = form.has_error("__all__", code="email_neconfirmat")
+    return render(request, "magazin/login.html", {"form": form, "neconfirmat": neconfirmat, "suspendat_pana_la": suspendat_pana_la})
+
+
+def logout_view(request):
+    """Lab 6, Task 2: logout-ul."""
+    logout(request)  # șterge și datele din sesiune
+    messages.info(request, "V-ați delogat.")
+    return redirect("index")
+
+
+@login_required
+def profil(request):
+    """Lab 6, Task 2: profilul, cu datele memorate în sesiune."""
+    date = request.session.get("profil")
+    if date is None:  # de exemplu, o sesiune creată înainte de această pagină
+        salveaza_profil_in_sesiune(request, request.user)
+        date = request.session["profil"]
+    if date["profil"] is None:
+        messages.warning(request, "Nu v-ați completat încă profilul (adresa și ocupația).")
+    return render(request, "magazin/profil.html", {"date": date})
+
+
+@login_required
+def schimba_parola(request):
+    """Lab 6, Task 2: schimbarea parolei, cu PasswordChangeForm."""
+    if request.method == "POST":
+        form = PasswordChangeForm(user=request.user, data=request.POST)
+        if form.is_valid():
+            form.save()
+            update_session_auth_hash(request, form.user)  # utilizatorul rămâne logat cu parola nouă
+            messages.success(request, "Parola a fost schimbată.")
+            return redirect("profil")
+        messages.error(request, "Parola nu a fost schimbată: corectați erorile.")
+    else:
+        form = PasswordChangeForm(user=request.user)
+    return render(request, "magazin/schimba_parola.html", {"form": form})
+
+
+@login_required
+def editeaza_profil(request):
+    """Lab 6, Task 2: editarea datelor contului."""
+    if request.method == "POST":
+        form = EditareDateForm(request.POST, instance=request.user)
+        if form.is_valid():
+            utilizator = form.save()
+            salveaza_profil(utilizator, form.cleaned_data)  # Profilul se actualizează sau se creează pe loc
+            salveaza_profil_in_sesiune(request, utilizator)  # sesiunea primește datele noi
+            messages.success(request, "Datele au fost actualizate.")
+            return redirect("profil")
+    else:
+        form = EditareDateForm(instance=request.user)
+    return render(request, "magazin/editeaza_profil.html", {"form": form})
+
+
+# ---- Laboratorul 7, Task 1: confirmarea e-mailului ----
+
+
 def trimite_mail_confirmare(request, utilizator):
-    """Laboratorul 7, Task 1: generează un cod nou și trimite e-mailul de bun venit cu linkul de confirmare.
+    """Lab 7, Task 1: generează un cod nou și trimite e-mailul de bun venit cu linkul de confirmare.
     Întoarce False dacă mailul n-a putut pleca.
 
     E-mailul are o variantă text și una HTML (EmailMultiAlternatives, Cursul 7 slide 16), iar sigla e
@@ -831,7 +914,7 @@ def cod_expirat(utilizator):
 
 
 def confirma_mail(request, cod):
-    """Linkul din e-mail: /confirma_mail/<cod>/. Caută utilizatorul după cod și îi confirmă adresa."""
+    """Lab 7, Task 1: linkul din e-mail: /confirma_mail/<cod>/. Caută utilizatorul după cod și îi confirmă adresa."""
     utilizator = Utilizator.objects.filter(cod=cod).first()
     if utilizator is None:
         raise Http404("Codul de confirmare nu există.")
@@ -848,7 +931,7 @@ def confirma_mail(request, cod):
 
 
 def retrimite_confirmare(request):
-    """Butonul „Retrimite e-mailul de confirmare” (de la login sau de pe pagina unui link expirat):
+    """Lab 7, Task 1: butonul „Retrimite e-mailul de confirmare” (de la login sau de pe pagina unui link expirat):
     un cod nou, cu încă 24 de ore de valabilitate, și mailul trimis din nou."""
     if request.method == "POST":
         utilizator = Utilizator.objects.filter(username=request.POST.get("username", "")).first()
@@ -859,47 +942,67 @@ def retrimite_confirmare(request):
     return redirect("login")
 
 
-def login_view(request):
-    suspendat_pana_la = None
+# ---- Laboratorul 7, Task 2: vizualizări și oferte ----
+
+
+def destinatari_oferta(categorie):
+    """Lab 7, Task 2: e-mailurile utilizatorilor care au văzut cel puțin K_VIZUALIZARI_OFERTA produse
+    diferite din categorie. values("produs").distinct() numără fiecare produs o singură dată."""
+    destinatari = []
+    for utilizator in Utilizator.objects.filter(email_confirmat=True):
+        produse = utilizator.vizualizari.filter(produs__categorie=categorie).order_by().values("produs").distinct()
+        if produse.count() >= settings.K_VIZUALIZARI_OFERTA:
+            destinatari.append(utilizator.email)
+    return destinatari
+
+
+def promotii(request):
+    """Lab 7, Task 2: /promotii salvează o ofertă nouă și trimite mailurile ei, pe categorii,
+    printr-un singur send_mass_mail (Cursul 7, slide-urile 21-23). Doar pentru administratori."""
+    if not e_administrator_site(request.user):
+        messages.error(request, "Ofertele se trimit doar de administratori. Logați-vă cu un cont de administrator.")
+        return redirect("login")
     if request.method == "POST":
-        # Laboratorul 7, Task 3: încercările vechi se șterg, iar un cont suspendat nu se poate loga până la T
-        username = normalizeaza_username(request.POST.get("username", ""))
-        sterge_incercari_vechi(username)
-        utilizator = Utilizator.objects.filter(username=username).first()
-        suspendat_pana_la = verifica_suspendarea(utilizator)
-        if suspendat_pana_la is not None:
-            # Contul e suspendat temporar (mesajul e lângă formular). Formularul nu primește datele trimise,
-            # doar username-ul ca valoare inițială, deci nu se validează și parola nu se verifică: pagina
-            # arată la fel pentru parola bună și pentru cea greșită, altfel ar spune când a fost ghicită.
-            form = LoginForm(initial={"username": username})
-        else:
-            # timpul T a trecut: contul se deblochează abia acum, la această încercare de login (fișa)
-            if utilizator is not None and utilizator.suspendat_pana_la is not None:
-                deblocheaza(utilizator)
-            form = LoginForm(data=request.POST, request=request)
-            if form.is_valid():
-                utilizator = form.get_user()
-                login_reusit(utilizator)  # contorul de încercări eșuate se resetează
-                login(request, utilizator)
-                # „ține-mă logat”: sesiunea durează o zi; altfel expiră la închiderea browserului (Cursul 6, slide 15)
-                request.session.set_expiry(O_ZI if form.cleaned_data.get("ramane_logat") else 0)
-                salveaza_profil_in_sesiune(request, utilizator)
-                # INFO: logările utilizatorilor (exemplul de pe Cursul 7, slide-ul 28)
-                logger.info(f"Login: {utilizator.username}, IP {request.ip}")
-                return redirect("profil")
-            if form.has_error("__all__", code="invalid_login"):
-                # WARNING: o încercare eșuată nu strică nimic, dar multe la rând pot fi cineva care ghicește parola
-                logger.warning(f"Login eșuat pentru „{username}”, IP {request.ip}")
-                suspendat_pana_la = login_esuat(request, username)
+        form = OfertaForm(request.POST)
+        if form.is_valid():
+            date_form = form.cleaned_data
+            oferta = Oferta.objects.create(
+                nume=date_form["nume"],
+                data_expirare=timezone.localdate() + timedelta(days=date_form["zile"]),
+                procent_reducere=date_form["procent_reducere"],
+                cod_oferta=date_form["cod_oferta"],
+            )
+            oferta.categorii.set(date_form["categorii"])
+
+            # Câte un tuplu (subiect, mesaj, expeditor, destinatari) pentru fiecare categorie: utilizatorii
+            # sunt grupați pe categorii, iar cine e eligibil la două categorii primește două mailuri.
+            mailuri = []
+            for categorie in date_form["categorii"]:
+                destinatari = destinatari_oferta(categorie)
+                if not destinatari:
+                    continue
+                text = render_to_string(settings.TEMPLATE_OFERTA_PE_CATEGORIE[categorie.nume], {
+                    "subiect": date_form["subiect"],
+                    "mesaj": date_form["mesaj"],
+                    "oferta": oferta,
+                    "categorie": categorie,
+                })
+                mailuri.append((date_form["subiect"], text, settings.DEFAULT_FROM_EMAIL, destinatari))
+            # o singură comandă pentru toate mailurile, pe o singură conexiune
+            trimise = send_mass_mail(mailuri) if mailuri else 0
+            logger.info(f"Oferta {oferta.nume}: {trimise} mailuri trimise pentru {len(mailuri)} categorii")
+            messages.success(request, f"Oferta „{oferta.nume}” a fost salvată. Mailuri trimise: {trimise}.")
+            return redirect("promotii")
     else:
-        form = LoginForm()
-    # parola era corectă, dar e-mailul e neconfirmat: pagina arată și butonul de retrimitere
-    neconfirmat = form.has_error("__all__", code="email_neconfirmat")
-    return render(request, "magazin/login.html", {"form": form, "neconfirmat": neconfirmat, "suspendat_pana_la": suspendat_pana_la})
+        form = OfertaForm()
+    return render(request, "magazin/promotii.html", {"form": form, "oferte": Oferta.objects.all()[:5], "k": settings.K_VIZUALIZARI_OFERTA})
+
+
+# ---- Laboratorul 7, Task 3: deblocarea contului ----
 
 
 def cere_deblocare(request):
-    """Laboratorul 7, Task 3: butonul de lângă formularul de login (POST) și linkul „cere deblocare”
+    """Lab 7, Task 3: butonul de lângă formularul de login (POST) și linkul „cere deblocare”
     din mailul de suspendare (GET) trimit mailul cu linkul de deblocare."""
     username = normalizeaza_username(request.POST.get("username") or request.GET.get("username", ""))
     utilizator = Utilizator.objects.filter(username=username).first()
@@ -911,7 +1014,7 @@ def cere_deblocare(request):
 
 
 def deblocare(request, cod):
-    """Linkul de deblocare din mail: /deblocare/<cod>/. Merge o singură dată și doar cât contul e suspendat."""
+    """Lab 7, Task 3: linkul de deblocare din mail: /deblocare/<cod>/. Merge o singură dată și doar cât contul e suspendat."""
     utilizator = Utilizator.objects.filter(cod_deblocare=cod).first()
     if verifica_suspendarea(utilizator) is None:
         # Codul lipsește, a fost folosit deja sau timpul de suspendare a trecut.
@@ -922,58 +1025,11 @@ def deblocare(request, cod):
     return redirect("login")
 
 
-def logout_view(request):
-    logout(request)  # șterge și datele din sesiune
-    messages.info(request, "V-ați delogat.")
-    return redirect("index")
-
-
-@login_required
-def profil(request):
-    date = request.session.get("profil")
-    if date is None:  # de exemplu, o sesiune creată înainte de această pagină
-        salveaza_profil_in_sesiune(request, request.user)
-        date = request.session["profil"]
-    if date["profil"] is None:
-        messages.warning(request, "Nu v-ați completat încă profilul (adresa și ocupația).")
-    return render(request, "magazin/profil.html", {"date": date})
-
-
-@login_required
-def schimba_parola(request):
-    if request.method == "POST":
-        form = PasswordChangeForm(user=request.user, data=request.POST)
-        if form.is_valid():
-            form.save()
-            update_session_auth_hash(request, form.user)  # utilizatorul rămâne logat cu parola nouă
-            messages.success(request, "Parola a fost schimbată.")
-            return redirect("profil")
-        messages.error(request, "Parola nu a fost schimbată: corectați erorile.")
-    else:
-        form = PasswordChangeForm(user=request.user)
-    return render(request, "magazin/schimba_parola.html", {"form": form})
-
-
-@login_required
-def editeaza_profil(request):
-    if request.method == "POST":
-        form = EditareDateForm(request.POST, instance=request.user)
-        if form.is_valid():
-            utilizator = form.save()
-            salveaza_profil(utilizator, form.cleaned_data)  # Profilul se actualizează sau se creează pe loc
-            salveaza_profil_in_sesiune(request, utilizator)  # sesiunea primește datele noi
-            messages.success(request, "Datele au fost actualizate.")
-            return redirect("profil")
-    else:
-        form = EditareDateForm(instance=request.user)
-    return render(request, "magazin/editeaza_profil.html", {"form": form})
-
-
-# ---------- Laboratorul 8, Task 1: pagina 403 ----------
+# ---- Laboratorul 8, Task 1: pagina 403 ----
 
 
 def pagina_403(request, titlu="", mesaj_personalizat=""):
-    """Răspunsul 403 cu template-ul nostru (Cursul 8, slide-urile 26-27), folosit de toate paginile
+    """Lab 8, Task 1: răspunsul 403 cu template-ul nostru (Cursul 8, slide-urile 26-27), folosit de toate paginile
     protejate. Numără în sesiune de câte ori a ajuns vizitatorul pe o pagină 403."""
     request.session["nr_403"] = request.session.get("nr_403", 0) + 1
     # render_to_string dă doar HTML-ul. Slide-ul 27 pune în HttpResponseForbidden un render(...), adică un
@@ -988,15 +1044,24 @@ def pagina_403(request, titlu="", mesaj_personalizat=""):
 
 
 def interzis(request):
-    """/interzis duce direct la pagina 403, pentru testare (fișa)."""
+    """Lab 8, Task 1: /interzis duce direct la pagina 403, pentru testare (fișa)."""
     return pagina_403(request, mesaj_personalizat="Pagina /interzis există doar ca să arate pagina 403.")
 
 
-# ---------- Laboratorul 8, Task 3: oferta cu banner ----------
+# ---- Laboratorul 8, Task 2: grupuri și permisiuni ----
+
+
+def e_administrator_site(utilizator):
+    """Lab 8, Task 2: doar grupul Administratori_site deschide /log, detaliile accesărilor și /info;
+    tot el citește /mesaje și trimite ofertele din /promotii (Cursul 8, slide-ul 19)."""
+    return utilizator.is_authenticated and utilizator.groups.filter(name="Administratori_site").exists()
+
+
+# ---- Laboratorul 8, Task 3: oferta cu banner ----
 
 
 def acorda_oferta(request):
-    """Click pe bannerul „oferta reducere 50%”: utilizatorul logat primește permisiunea vizualizeaza_oferta
+    """Lab 8, Task 3: click pe bannerul „oferta reducere 50%”: utilizatorul logat primește permisiunea vizualizeaza_oferta
     (Cursul 8, slide-urile 8-9: user_permissions.add) și ajunge pe pagina ofertei.
     Bannerul e un formular POST cu {% csrf_token %}: o cerere GET (un link sau o imagine de pe alt site
     care cere adresa asta) nu schimbă permisiunile, doar duce pe pagina principală."""
@@ -1009,7 +1074,7 @@ def acorda_oferta(request):
 
 
 def oferta(request):
-    """Pagina ofertei: doar cu permisiunea vizualizeaza_oferta, altfel pagina 403."""
+    """Lab 8, Task 3: pagina ofertei: doar cu permisiunea vizualizeaza_oferta, altfel pagina 403."""
     if not request.user.has_perm("magazin.vizualizeaza_oferta"):
         return pagina_403(request, titlu="Eroare afisare oferta", mesaj_personalizat="Nu ai voie să vizualizezi oferta")
     return render(request, "magazin/oferta.html")
@@ -1017,7 +1082,7 @@ def oferta(request):
 
 @receiver(user_logged_out)
 def scoate_permisiunea_ofertei(sender, request, user, **kwargs):
-    """La logout (din site sau din admin), permisiunea ofertei dispare. Semnalul user_logged_out e trimis
+    """Lab 8, Task 3: la logout (din site sau din admin), permisiunea ofertei dispare. Semnalul user_logged_out e trimis
     de logout() (Cursul 6, slide-ul 18). Permisiunea din grupuri (Administratori_site) rămâne."""
     if user is not None:
         user.user_permissions.remove(Permission.objects.get(codename="vizualizeaza_oferta"))

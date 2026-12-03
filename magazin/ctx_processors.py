@@ -25,21 +25,3 @@ def drepturi_meniu(request):
 
     return {"administrator_site": e_administrator_site(request.user)}
 
-
-def panou_prezentare(request):
-    """Ajutor de studiu, nu o cerință: cerințele care se văd pe pagina curentă, din registrul de cerințe,
-    pentru panoul de prezentare (panou_prezentare.html). Pagina se recunoaște după numele rutei."""
-    from .registru_cerinte import EroareAncora, cerinte_pe_pagina, unde
-
-    potrivire = request.resolver_match
-    if potrivire is None or not potrivire.url_name:
-        return {}
-    nume = f"{potrivire.namespace}:{potrivire.url_name}" if potrivire.namespace else potrivire.url_name
-    cerinte = []
-    for c in cerinte_pe_pagina(nume):
-        try:
-            linii = [f"{fisier.removeprefix('magazin/templates/magazin/')} {', '.join(str(n) for n, _ in l)}" for fisier, l in unde(c)]
-        except EroareAncora as e:
-            linii = [f"ancoră negăsită: {e}"]
-        cerinte.append({"cerinta": c, "linii": linii})
-    return {"panou_pagina": nume, "panou_cerinte": cerinte}

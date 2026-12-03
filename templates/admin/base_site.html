@@ -8,8 +8,8 @@
 
 {% block extrahead %}
 {{ block.super }}
-{# Iconurile categoriilor (FontAwesome) apar și în listarea din admin #}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+{# Iconurile categoriilor (FontAwesome, din static/fontawesome) apar și în listarea din admin #}
+<link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
 <style>
     /* Variabilele vin din admin/css/base.css; aici le dăm alte valori */
     :root {
@@ -57,8 +57,3 @@
 </div>
 {% endblock %}
 
-{# Panoul de prezentare (ajutor de studiu), același ca pe site #}
-{% block footer %}
-{{ block.super }}
-{% include "magazin/panou_prezentare.html" %}
-{% endblock %}

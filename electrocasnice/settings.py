@@ -86,8 +86,6 @@ TEMPLATES = [
                 "magazin.ctx_processors.categorii_meniu",
                 # Ce linkuri din meniu vede utilizatorul (laboratorul 8)
                 "magazin.ctx_processors.drepturi_meniu",
-                # Panoul de prezentare (ajutor de studiu): cerințele care se văd pe pagina curentă
-                "magazin.ctx_processors.panou_prezentare",
             ],
         },
     },

@@ -7,8 +7,8 @@
     <title>{% block titlu %}{{ firma.nume }}{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/nav.css' %}">
     <link rel="stylesheet" href="{% static 'css/produse.css' %}">
-    {# Iconurile categoriilor (FontAwesome, gratuit) #}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    {# Iconurile categoriilor (FontAwesome Free 6.5.2, copiat în static/fontawesome, ca site-ul să meargă fără internet) #}
+    <link rel="stylesheet" href="{% static 'fontawesome/css/all.min.css' %}">
     <link rel="icon" href="{% static 'imagini/sigla.svg' %}">
 </head>
 <body>
@@ -116,6 +116,5 @@
         </p>
         <p>&copy; {{ firma.an_infiintare }}-{% now "Y" %} {{ firma.nume }}. Toate drepturile rezervate.</p>
     </footer>
-{% include "magazin/panou_prezentare.html" %}
 </body>
 </html>

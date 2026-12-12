@@ -29,3 +29,6 @@ magazin/Mesaje_nerezolvate/
 
 # E-mailurile salvate local de backend-ul filebased (conțin adresele utilizatorilor)
 /emailuri/
+
+# PDF-ul generat de genereaza_pdf.py (cursul 10)
+temp.pdf

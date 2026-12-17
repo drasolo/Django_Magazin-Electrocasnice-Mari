@@ -149,7 +149,7 @@ class FiltruProduseForm(forms.Form):
 
     def clean_nume(self):
         nume = self.cleaned_data["nume"]
-        if nume and not re.fullmatch(r"[^\W_][\w .-]*", nume):
+        if nume and not re.fullmatch(r"[^\W_][\w .-]*", nume):  # BP /magazin/produse?nume=frig!: nume='frig!'; '!' nu trece regex-ul → ValidationError pe nume
             raise forms.ValidationError("Numele căutat poate conține doar litere, cifre, spații, punct și cratimă.")
         return nume
 
@@ -172,7 +172,7 @@ class FiltruProduseForm(forms.Form):
     def clean(self):
         date_form = super().clean()
         pret_min, pret_max = date_form.get("pret_min"), date_form.get("pret_max")
-        if pret_min is not None and pret_max is not None and pret_min > pret_max:
+        if pret_min is not None and pret_max is not None and pret_min > pret_max:  # BP /magazin/produse?pret_min=5000&pret_max=100: pret_min=Decimal('5000') > pret_max=Decimal('100')
             self.add_error("pret_max", "Prețul maxim trebuie să fie cel puțin cât prețul minim.")
         return date_form
 
@@ -296,13 +296,13 @@ class ContactForm(forms.Form):
 
     def clean_data_nasterii(self):
         data = self.cleaned_data["data_nasterii"]
-        if not este_major(data):
+        if not este_major(data):  # BP POST /magazin/contact: data=date(...) din calendar; consolă: este_major(data) → False sub 18 ani
             raise forms.ValidationError("Expeditorul trebuie să fie major (cel puțin 18 ani).")
         return data
 
     def clean_mesaj(self):
         mesaj = self.cleaned_data["mesaj"]
-        lista = cuvinte(mesaj)
+        lista = cuvinte(mesaj)  # BP POST /magazin/contact: mesaj=textul scris; F10 → lista de cuvinte; trebuie 5-100, max 15 litere
         if not 5 <= len(lista) <= 100:
             raise forms.ValidationError(f"Mesajul trebuie să aibă între 5 și 100 de cuvinte (are {len(lista)}).")
         lungi = [c for c in lista if len(c) > 15]
@@ -338,7 +338,7 @@ class ContactForm(forms.Form):
 
     def clean_email(self):
         email = self.cleaned_data["email"]
-        if email.rsplit("@", 1)[-1].lower() in EMAILURI_TEMPORARE:
+        if email.rsplit("@", 1)[-1].lower() in EMAILURI_TEMPORARE:  # BP POST /magazin/contact cu x@yopmail.com: consolă: email.rsplit("@", 1)[-1].lower() → 'yopmail.com'
             raise forms.ValidationError("Nu se acceptă adrese de e-mail temporare (guerillamail.com, yopmail.com).")
         return email
 
@@ -359,7 +359,7 @@ class ContactForm(forms.Form):
 
     def clean(self):
         date_form = super().clean()
-        email, confirmare = date_form.get("email"), date_form.get("confirmare_email")
+        email, confirmare = date_form.get("email"), date_form.get("confirmare_email")  # BP POST /magazin/contact: date_form=cleaned_data, fără câmpurile care au picat; F10 → email, confirmare
         if email and confirmare and email != confirmare:
             self.add_error("confirmare_email", "Adresele de e-mail nu coincid.")
 
@@ -474,7 +474,7 @@ class ProdusForm(forms.ModelForm):
 
     def clean_cod_model(self):
         cod = self.cleaned_data["cod_model"].upper()
-        if not re.fullmatch(r"[A-Z]{2}-[A-Z]{2}-\d{4}", cod):
+        if not re.fullmatch(r"[A-Z]{2}-[A-Z]{2}-\d{4}", cod):  # BP POST /magazin/produse/adauga: cod e deja cu majuscule (.upper()); trebuie să fie ca 'FR-BO-1001'
             raise forms.ValidationError("Codul are forma XX-YY-1234, de exemplu FR-BO-1001.")
         return cod
 
@@ -493,7 +493,7 @@ class ProdusForm(forms.ModelForm):
     # validare pe tot formularul: încorporabil și adâncime
     def clean(self):
         date_form = super().clean()
-        if date_form.get("incorporabil") and date_form.get("adancime") and date_form["adancime"] > 600:
+        if date_form.get("incorporabil") and date_form.get("adancime") and date_form["adancime"] > 600:  # BP POST /magazin/produse/adauga: incorporabil=True și adancime > 600 → eroare pe adancime
             self.add_error("adancime", "Un aparat încorporabil are cel mult 600 mm adâncime, ca să încapă în mobilă.")
         return date_form
 
@@ -561,7 +561,7 @@ class InregistrareForm(UserCreationForm):
         # Laboratorul 7, Task 3: nimeni nu se poate înregistra ca „admin”. Codul erorii îl recunoaște
         # view-ul, care anunță administratorii.
         username = self.cleaned_data["username"]
-        if username.lower() == "admin":
+        if username.lower() == "admin":  # BP POST /magazin/inregistrare: username așa cum l-ai scris; 'Admin' sau 'admin' → eroare code='admin'
             raise forms.ValidationError("Nu puteți folosi username-ul admin. Alegeți alt nume.", code="admin")
         return username
 
@@ -587,7 +587,7 @@ class LoginForm(AuthenticationForm):
         ca să arate butonul de retrimitere a mailului."""
         super().confirm_login_allowed(user)
         # Laboratorul 8, Task 4: un cont blocat de moderator nu se poate loga
-        if user.blocat:
+        if user.blocat:  # BP POST /magazin/login cu parola corectă: user=Utilizator; user.blocat, user.email_confirmat decid eroarea
             raise forms.ValidationError(self.error_messages["blocat"], code="blocat")
         if not user.email_confirmat:
             raise forms.ValidationError(self.error_messages["email_neconfirmat"], code="email_neconfirmat")

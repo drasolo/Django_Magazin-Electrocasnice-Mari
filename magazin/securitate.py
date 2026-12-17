@@ -48,7 +48,7 @@ def sterge_incercari_vechi(username):
 def verifica_suspendarea(utilizator):
     """Laboratorul 7, Task 3: data până la care e suspendat contul, sau None dacă nu e suspendat sau T a trecut.
     Nu schimbă contul: deblocarea după T o face login_view, la următoarea încercare de login (fișa)."""
-    if utilizator is not None and utilizator.suspendat_pana_la is not None:
+    if utilizator is not None and utilizator.suspendat_pana_la is not None:  # BP POST /magazin/login: utilizator=Utilizator sau None; suspendat_pana_la=None dacă nu e suspendat
         if timezone.now() < utilizator.suspendat_pana_la:
             return utilizator.suspendat_pana_la
     return None
@@ -63,10 +63,10 @@ def login_esuat(request, username):
     """Salvează încercarea eșuată și aplică pragurile K1 și K2 (toate numărate în fereastra de LOGARI_MIN minute,
     pentru că încercările mai vechi au fost deja șterse). Întoarce data suspendării, dacă acum s-a suspendat contul."""
     IncercareLogin.objects.create(username=username, ip=request.ip)
-    nr_esecuri = IncercareLogin.objects.filter(username=username).count()
+    nr_esecuri = IncercareLogin.objects.filter(username=username).count()  # BP POST /magazin/login, parolă greșită: username, request.ip='127.0.0.1'; F10 → nr_esecuri în 10 min
     utilizator = Utilizator.objects.filter(username=username).first()
 
-    if nr_esecuri == settings.LOGARI_K1:
+    if nr_esecuri == settings.LOGARI_K1:  # BP POST /magazin/login, a 3-a parolă greșită în 10 min: nr_esecuri=3 == LOGARI_K1 → mail la admini
         # o singură dată pe fereastră: exact la al K1-lea eșec
         trimite_mail_admini(
             "Logari suspecte",
@@ -84,7 +84,7 @@ def login_esuat(request, username):
                 recipient_list=[utilizator.email],
             )
 
-    if nr_esecuri > settings.LOGARI_K2 and utilizator is not None and utilizator.suspendat_pana_la is None:
+    if nr_esecuri > settings.LOGARI_K2 and utilizator is not None and utilizator.suspendat_pana_la is None:  # BP POST /magazin/login, a 6-a parolă greșită (cont existent): nr_esecuri=6 > LOGARI_K2=5 → suspendare 15 min
         utilizator.suspendat_pana_la = timezone.now() + timedelta(minutes=settings.SUSPENDARE_T_MINUTE)
         utilizator.save(update_fields=["suspendat_pana_la"])
         # mailul de notificare, cu linkul „cere deblocare”
@@ -104,7 +104,7 @@ def login_esuat(request, username):
 def deblocheaza(utilizator):
     """Deblocarea (automată după T sau prin linkul din mail): suspendarea, codul de deblocare
     și încercările eșuate dispar, deci un link de deblocare mai vechi nu mai merge."""
-    utilizator.suspendat_pana_la = None
+    utilizator.suspendat_pana_la = None  # BP /magazin/deblocare/<cod>/ (linkul din mail): utilizator.suspendat_pana_la=data, cod_deblocare=codul
     utilizator.cod_deblocare = None
     utilizator.save(update_fields=["suspendat_pana_la", "cod_deblocare"])
     IncercareLogin.objects.filter(username=utilizator.username).delete()

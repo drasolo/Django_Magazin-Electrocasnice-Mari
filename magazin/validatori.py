@@ -23,7 +23,7 @@ def cuvinte(text):
 
 def incepe_cu_majuscula(text):
     """Textul începe cu literă mare și conține doar litere, spații și cratimă."""
-    if not re.fullmatch(rf"[{LITERE_MARI}][{LITERE} -]*", text):
+    if not re.fullmatch(rf"[{LITERE_MARI}][{LITERE} -]*", text):  # BP POST /magazin/contact: text=numele, prenumele sau subiectul (gol nu ajunge aici); 'ana' intră în if
         raise ValidationError("Textul trebuie să înceapă cu literă mare și să conțină doar litere, spații și cratimă.")
 
 
@@ -35,7 +35,7 @@ def majuscula_dupa_separator(text):
 
 def fara_linkuri(text):
     """Fără cuvinte care încep cu http:// sau https:// și fără șiruri de tipul cuv1.cuv2.cuv3."""
-    if any(bucata.startswith(("http://", "https://")) for bucata in text.split()):
+    if any(bucata.startswith(("http://", "https://")) for bucata in text.split()):  # BP POST /magazin/contact: text=subiectul sau mesajul; o bucată care începe cu http:// intră în if
         raise ValidationError("Textul nu poate conține linkuri (http:// sau https://).")
     if re.search(r"[^\W_]+(\.[^\W_]+){2,}", text):
         raise ValidationError("Textul nu poate conține adrese de forma cuvant1.cuvant2.cuvant3.")
@@ -61,7 +61,7 @@ def cod_oferta_valid(text):
 
 def telefon_valid(text):
     """Telefon românesc: 07xxxxxxxx sau +407xxxxxxxx (laboratorul 6)."""
-    if not re.fullmatch(r"(07|\+407)\d{8}", text):
+    if not re.fullmatch(r"(07|\+407)\d{8}", text):  # BP POST /magazin/inregistrare: text=telefonul scris; '0712345678' trece, '712345678' intră în if
         raise ValidationError("Telefonul are forma 07xxxxxxxx sau +407xxxxxxxx.")
 
 
@@ -118,7 +118,7 @@ def genereaza_cod_cerere():
 
 
 def cod_cerere_valid(cod):
-    if not re.fullmatch(r"EM\d{8}", cod):
+    if not re.fullmatch(r"EM\d{8}", cod):  # BP POST /magazin/contact: cod=câmpul ascuns cod_cerere, 'EM' + 8 cifre; ultima = suma primelor 7 % 10
         return False
     cifre = [int(c) for c in cod[2:9]]
     return sum(cifre) % 10 == int(cod[9])

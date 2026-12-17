@@ -14,7 +14,7 @@ logger = logging.getLogger("magazin")
 
 def fisier_pdf(vect_ids):
     try:
-        cod_html=render_to_string("magazin/template.html",
+        cod_html=render_to_string("magazin/template.html",  # BP python genereaza_pdf.py: vect_ids=[]; F10 → cod_html=HTML-ul din magazin/template.html, cu mesaj
                 {
                     "mesaj":"Bună ziua"
                 })

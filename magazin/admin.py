@@ -168,14 +168,14 @@ class ProdusAdmin(AdminCuMesajeDinModel):
         raspuns.write("﻿")  # marcajul BOM, ca Excel să afișeze corect diacriticele
         scriitor = csv.writer(raspuns)
         scriitor.writerow(["cod model", "nume", "categorie", "brand", "pret", "stoc", "taguri"])
-        for p in queryset.select_related("categorie", "brand"):
+        for p in queryset.select_related("categorie", "brand"):  # BP admin, Produse: acțiunea „Exportă produsele selectate în CSV”: queryset=doar produsele bifate
             scriitor.writerow([p.cod_model, p.nume, p.categorie.nume, p.brand.nume, p.pret, p.stoc, ",".join(p.taguri)])
         return raspuns
 
     @admin.action(description="Marchează produsele selectate ca epuizate (stoc 0)")
     def marcheaza_epuizat(self, request, queryset):
         # update() schimbă toate rândurile selectate într-o singură comandă UPDATE
-        nr = queryset.update(stoc=0)
+        nr = queryset.update(stoc=0)  # BP admin, Produse: acțiunea „Marchează produsele selectate ca epuizate”: queryset=bifatele; F10 → nr
         self.message_user(request, f"{nr} produse au acum stocul 0.")
 
 
@@ -244,7 +244,7 @@ class UtilizatorAdmin(UserAdmin):
         """Pagina de schimbare a parolei (…/utilizator/<id>/password/) e refuzată moderatorilor: fișa le dă voie
         să schimbe doar nume, prenume, e-mail și blocarea. UserAdmin verifică aici doar dreptul change_utilizator,
         pe care moderatorii îl au. PermissionDenied dă răspunsul 403 (Cursul 8, slide-ul 13)."""
-        if self.e_moderator(request):
+        if self.e_moderator(request):  # BP admin: /admin/magazin/utilizator/<id>/password/ ca moderator: e_moderator → True → 403
             raise PermissionDenied
         return super().user_change_password(request, id, form_url)
 
@@ -260,7 +260,7 @@ class UtilizatorAdmin(UserAdmin):
     def save_model(self, request, obj, form, change):
         """La blocare, data_blocarii primește data și ora curentă, iar la deblocare devine NULL;
         în ambele cazuri utilizatorul primește un mail de înștiințare."""
-        if "blocat" in form.changed_data:
+        if "blocat" in form.changed_data:  # BP admin: salvezi un utilizator după ce schimbi „blocat”: form.changed_data are 'blocat', obj.blocat
             obj.data_blocarii = timezone.now() if obj.blocat else None
         super().save_model(request, obj, form, change)
         if "blocat" in form.changed_data:

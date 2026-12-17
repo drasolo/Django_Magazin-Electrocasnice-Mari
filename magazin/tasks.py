@@ -12,4 +12,4 @@ from django.utils import timezone
 
 
 def salut():
-    print(f"Buna ziua ({timezone.localtime():%H:%M:%S})", flush=True)
+    print(f"Buna ziua ({timezone.localtime():%H:%M:%S})", flush=True)  # BP task programat (ruleaza_taskuri.py pornit în debugger): la fiecare 2 secunde; timezone.localtime()

@@ -26,14 +26,14 @@ Fișa Lab 1 cere ca `calculeaza_data()` să întoarcă stringul HTML al secțiun
 | 1.1 | Temă comercială dintr-o categorie restrânsă | tema: magazin de electrocasnice mari | Lab 1 | /magazin/ |  |
 | 1.2 | Google Doc „Nume Prenume Grupa”, cu subtitlul temei, descriere, share cu link și linkul în sheet | Google Doc și sheet-ul de prezență | Lab 1 |  | ⚠️ share-ul și linkul în sheet le face studentul (acum în sheet scrie „wip”) |
 | 1.3 | Django instalat cu pip, în mediu virtual | `requirements.txt` 1; `.venv` | Curs 1 |  |  |
-| 1.4 | Proiect nou și aplicație cu nume potrivit temei; toate paginile în aplicație | `electrocasnice/settings.py` 54; `electrocasnice/urls.py` 10, 12; `views.py` 155, 157 | Curs 1, slide 23 (include); Curs 3, slide 4 (INSTALLED_APPS); Curs 5 (redirect) | /magazin/ |  |
+| 1.4 | Proiect nou și aplicație cu nume potrivit temei; toate paginile în aplicație | `electrocasnice/settings.py` 52; `electrocasnice/urls.py` 10, 12; `views.py` 155, 157 | Curs 1, slide 23 (include); Curs 3, slide 4 (INSTALLED_APPS); Curs 5 (redirect) | /magazin/ |  |
 | 1.5 | Pagina principală cu descrierea; /info cu titlul „Informații despre server” în tab și ca h1 | `views.py` 160; `index.html` 19; `info.html` 3, 6 | Lab 1; Curs 2, slide 14 (extends, block) | /magazin/info |  |
 | 1.6 | Secțiunea „Data și ora” cu data serverului în română: „Joi, 2 Octombrie 2025” | `views.py` 59, 60, 67, 72, 82; `info.html` 9 | Lab 1; Curs 3, slide 20 (strftime) | /magazin/info |  |
 | 1.7 | Clasa Accesare: id autoincrementat, ip_client, url, parametri (implicit dicționar vid), data | `views.py` 85, 88, 90, 92, 98, 99; `middleware.py` 25 | Lab 1 | /magazin/log?tabel=tot |  |
 | 1.8 | lista_parametri(): listă de tupluri (nume, valoare), None dacă nu e setat | `views.py` 85, 101, 107 | Lab 1 | /magazin/accesare1 |  |
 | 1.9 | string_url() (URL-ul cu query string) și pagina() (doar pagina, / sau /info) | `views.py` 85, 114, 119, 121, 125 | Lab 1 | /magazin/accesare1 | peste curs: urlencode(doseq=True) refă query string-ul din dicționar; urlsplit și removeprefix scot domeniul și prefixul aplicației |
 | 1.10 | calculeaza_data(format): text în română, formatul implicit cel cerut, fără cod duplicat; data din /info prin Accesare | `views.py` 85, 127, 136, 165, 173 | Lab 1 | /magazin/info |  |
-| 1.11 | Middleware pentru IP-ul utilizatorilor | `middleware.py` 6, 20; `electrocasnice/settings.py` 66 | Lab 1 (get_ip); Curs 1, slide-urile 32-34 | /magazin/ |  |
+| 1.11 | Middleware pentru IP-ul utilizatorilor | `middleware.py` 6, 20; `electrocasnice/settings.py` 64 | Lab 1 (get_ip); Curs 1, slide-urile 32-34 | /magazin/ |  |
 | 1.12 | __str__(): „camp: valoare” cu metodele de mai sus, plus id și IP; afișat în consolă la fiecare accesare | `views.py` 85, 138; `middleware.py` 32; fereastra neagră a serverului | Lab 1 |  |  |
 | 1.13 | /info?data=zi doar data, ?data=timp doar ora, prin calculeaza_data(); parametru opțional, implicit șir vid | `views.py` 85, 127, 132, 171 | Lab 1 | /magazin/info?data=zi | notă în Doc: Lab 1 cere ca metoda să întoarcă HTML-ul secțiunii; Lab 2 cere ca /info să folosească un template care extinde baza.html, deci HTML-ul secțiunii e în info.html, iar metoda întoarce textul datei |
 
@@ -87,7 +87,7 @@ Laboratorul 4 cere ca atributul vector să fie un `ArrayField` numit `taguri`, a
 | 2.2.4 | Meniu cu submeniuri spre toate paginile din Doc, un submeniu spre secțiuni de pagină, linkuri cu {% url %} | `baza.html` 21, 26 | Curs 2, slide 15 ({% url %}) | /magazin/ |  |
 | 2.2.5 | nav.css în static: meniu derulant și alte reguli (fundal, responsive) | `static/css/nav.css` 118, 59, 245, 316 | Curs 2, slide-urile 18-21 (fișierele statice) | /magazin/ |  |
 | 2.2.6 | Footer: IP-ul utilizatorului, prin middleware | `baza.html` 111 | Curs 1, slide-urile 32-34 | /magazin/ |  |
-| 2.2.7 | Footer: copyright și datele firmei prin context processor propriu, din dicționarul FIRMA din settings | `ctx_processors.py` 6; `electrocasnice/settings.py` 84, 161, 166, 167; `baza.html` 117 | Curs 2, slide-urile 23-28 (context processors) | /magazin/ |  |
+| 2.2.7 | Footer: copyright și datele firmei prin context processor propriu, din dicționarul FIRMA din settings | `ctx_processors.py` 6; `electrocasnice/settings.py` 82, 159, 164, 165; `baza.html` 117 | Curs 2, slide-urile 23-28 (context processors) | /magazin/ |  |
 | 2.2.8 | /info, /log, /despre și celelalte extind baza.html | `info.html` 1; `log.html` 1; `despre.html` 1 | Curs 2, slide 14 | /magazin/despre |  |
 | 2.2.9 | Câte o imagine în principală și în despre, din static, cu {% static %}; static împărțit pe subfoldere | `index.html` 21; `despre.html` 11 | Curs 2, slide 19 ({% static %}) | /magazin/despre |  |
 | 2.2.10 | in_lucru.html extinde baza, cu titlul „In lucru” și un paragraf | `in_lucru.html` 1, 6 | Curs 2, slide 14 | /magazin/cos_virtual |  |
@@ -125,7 +125,7 @@ Laboratorul 4 cere ca atributul vector să fie un `ArrayField` numit `taguri`, a
 
 | Nr | Cerința | Unde | Sursa din curs | Se vede la | Observații |
 |---|---|---|---|---|---|
-| 3.2.1 | Baza de date și un user nou, creat cu comenzile din creare_user.sql | `creare_user.sql` 14; `electrocasnice/settings.py` 101; pgAdmin | Lab 3 |  |  |
+| 3.2.1 | Baza de date și un user nou, creat cu comenzile din creare_user.sql | `creare_user.sql` 14; `electrocasnice/settings.py` 99; pgAdmin | Lab 3 |  |  |
 | 3.2.2 | Superuser nou și logare în admin | contul `admin` (createsuperuser) | Curs 3 | /admin/ |  |
 | 3.2.3 | Minim 10 produse și minim 5 rânduri în celelalte tabele, introduse din admin | `admin.py` 92, 96, 107, 126; baza de date; `date/backup.sql` | Lab 3 | /admin/magazin/produs/ | peste curs: filter_horizontal afișează două liste cu căutare pentru a alege produsele unei promoții și serviciile unui produs |
 | 3.2.4 | Numele la plural corecte | `models.py` 48, 84, 120, 219, 283, 338, 382, 406, 461, 474, 491, 524, 540, 563, 586, 605, 631, 653, 673 | Curs 3, slide 33 (verbose_name_plural) | /admin/ |  |
@@ -153,7 +153,7 @@ Laboratorul 4 cere ca atributul vector să fie un `ArrayField` numit `taguri`, a
 | 4.1.6 | 5 itemi pe pagină la un tabel cu mai mult de 5 intrări | `admin.py` 124 | Curs 4, slide 4 (list_per_page) | /admin/magazin/produs/ |  |
 | 4.1.7 | Formular în minim 2 secțiuni, una colapsabilă (doar câmpuri opționale) | `admin.py` 107, 133, 148 | Curs 4, slide 11 (fieldsets) | /admin/magazin/produs/add/ |  |
 | 4.1.8 | Titlul tab-ului, textul din antet, titlul paginii principale, „View site” spre aplicație | `admin.py` 36, 37, 38, 39 | Curs 4, slide 15 | /admin/ |  |
-| 4.1.9 | Stilizarea adminului: fundalul paginii, al meniului, sigla din header, rândul selectat, breadcrumbs | `templates/admin/base_site.html` 20, 22, 21, 51; `electrocasnice/settings.py` 76 | Curs 4, slide 17 (base_site.html) | /admin/ |  |
+| 4.1.9 | Stilizarea adminului: fundalul paginii, al meniului, sigla din header, rândul selectat, breadcrumbs | `templates/admin/base_site.html` 20, 22, 21, 51; `electrocasnice/settings.py` 74 | Curs 4, slide 17 (base_site.html) | /admin/ |  |
 | 4.1.10 | Minim 2 acțiuni la un model (export CSV sau JSON, actualizarea unui câmp) | `admin.py` 107, 130, 165, 176 | Curs 4, slide 9 (actions) | /admin/magazin/produs/ |  |
 
 **Laboratorul 4, Task bonus**
@@ -169,12 +169,12 @@ Laboratorul 4 cere ca atributul vector să fie un `ArrayField` numit `taguri`, a
 | 4.3.1 | Namespacing: template-urile în templates/magazin/, render("magazin/sablon.html") | `views.py` 162 | Curs 2, slide 9 | /magazin/ |  |
 | 4.3.2 | Pagina cu toate produsele: chenar, nume, câteva specificații, imagine (implicit „imagine indisponibilă”), categoria | `views.py` 425; `produs_card.html` 5, 13 | Curs 4, slide-urile 19-23 (QuerySet) | /magazin/produse |  |
 | 4.3.3 | Link în nume spre pagina produsului (get_absolute_url); pagină de eroare pentru produs inexistent | `models.py` 256; `views.py` 440, 445, 340, 344; `produs.html` 11 | Curs 4, slide 27 (DoesNotExist) | /magazin/produse/1 | peste curs: render(..., status=404) trimite pagina de eroare cu codul 404; cursul pomenește codul 404, dar nu argumentul status al lui render |
-| 4.3.4 | „Produse din aceeași categorie”: K aleatoare (nume, imagine, preț), click duce la produs | `electrocasnice/settings.py` 178; `views.py` 463; `produs.html` 70 | Curs 4, slide 22 (order_by("?")) | /magazin/produse/1 |  |
+| 4.3.4 | „Produse din aceeași categorie”: K aleatoare (nume, imagine, preț), click duce la produs | `electrocasnice/settings.py` 176; `views.py` 463; `produs.html` 70 | Curs 4, slide 22 (order_by("?")) | /magazin/produse/1 |  |
 | 4.3.5 | Parametru de sortare a/d și parametru pentru coloană (o singură coloană) | `views.py` 332, 388, 392; `produse.html` 21 | Curs 4, slide 22 (order_by) | /magazin/produse?coloana=pret&sort=d |  |
-| 4.3.6 | stoc și taguri (ArrayField); STOC_MIN în setări; produsele cu stoc limitat marcate | `models.py` 196, 202, 258; `electrocasnice/settings.py` 53, 174; `stoc.html` 4 | Curs 3, slide 44 (ArrayField) | /magazin/produse?coloana=stoc&sort=a |  |
+| 4.3.6 | stoc și taguri (ArrayField); STOC_MIN în setări; produsele cu stoc limitat marcate | `models.py` 196, 202, 258; `electrocasnice/settings.py` 50, 172; `stoc.html` 4 | Curs 3, slide 44 (ArrayField) | /magazin/produse?coloana=stoc&sort=a |  |
 | 4.3.7 | Tagurile ca linkuri (în listă și în pagina produsului); click adaugă un parametru în URL | `templatetags/magazin_taguri.py` 18; `produs_card.html` 23 | Lab 4 | /magazin/produse?tag=NoFrost | peste curs: tagul simplu adauga_tag construiește linkul cu tagul în plus, păstrând restul parametrilor |
 | 4.3.8 | Filtrare după mai multe taguri (toate cele active); tagurile active deasupra, cu „x” | `views.py` 517; `produse.html` 70; `templatetags/magazin_taguri.py` 28 | Curs 4, slide 21 (__contains) | /magazin/produse?tag=NoFrost&tag=Inverter | peste curs: tagul simplu scoate_tag face linkul fără tagul pe care s-a dat „x” |
-| 4.3.9 | Paginator cu PROD_PER_PAG; „pagina X din Y” sus și jos; anterior/următor; „Se afișează produsele între k și k+n din x”; linkurile păstrează sortarea și filtrarea | `views.py` 400, 404, 405, 407; `electrocasnice/settings.py` 176; `paginare.html` 1, 5, 9; `produse.html` 77 | Curs 4, slide-urile 29-31 (Paginator, page, EmptyPage, PageNotAnInteger) | /magazin/produse?coloana=pret&sort=d&pagina=2 | peste curs: {% querystring %} schimbă doar parametrul pagina și îi păstrează pe ceilalți |
+| 4.3.9 | Paginator cu PROD_PER_PAG; „pagina X din Y” sus și jos; anterior/următor; „Se afișează produsele între k și k+n din x”; linkurile păstrează sortarea și filtrarea | `views.py` 400, 404, 405, 407; `electrocasnice/settings.py` 174; `paginare.html` 1, 5, 9; `produse.html` 77 | Curs 4, slide-urile 29-31 (Paginator, page, EmptyPage, PageNotAnInteger) | /magazin/produse?coloana=pret&sort=d&pagina=2 | peste curs: {% querystring %} schimbă doar parametrul pagina și îi păstrează pe ceilalți |
 | 4.3.10 | /categorii/nume_categorie: produsele categoriei, același template, detalii despre categorie | `urls.py` 19; `views.py` 430, 437; `produse.html` 9 | Lab 4 | /magazin/categorii/Frigidere |  |
 | 4.3.11 | Meniul „Categorii” generat din tabel, doar categoriile cu produse | `ctx_processors.py` 11, 14; `baza.html` 46 | Curs 2, slide-urile 23-28 (context processors); Curs 3, slide 35 (__isnull) | /magazin/ | peste curs: distinct() scoate categoria repetată: filtrul pe relația inversă dă câte un rând pentru fiecare produs al ei |
 | 4.3.12 | Culoarea și iconul categoriei din baza de date, vizibile în afișarea produselor | `produs_card.html` 3, 9; `static/css/produse.css` 143 | Lab 4 | /magazin/produse |  |
@@ -249,7 +249,7 @@ Fiecare câmp al formularului devine o proprietate în JSON, cu numele câmpului
 | Nr | Cerința | Unde | Sursa din curs | Se vede la | Observații |
 |---|---|---|---|---|---|
 | 5.1.1 | Fiecare tip de mesaj de minim 2 ori, justificat în Doc | `views.py` 360, 366, 377, 379, 383, 619, 621, 622, 625, 711, 715, 754, 760, 818, 830, 842, 844, 859, 941, 963, 994, 1012, 1021, 1024 | Curs 5, slide-urile 3-7 (setările, inclusiv `MESSAGE_LEVEL` pe slide-ul 4, `messages.add_message`, afișarea în template, redirect cu mesaje) | /magazin/contact |  |
-| 5.1.2 | Stil CSS propriu pentru fiecare tip | `electrocasnice/settings.py` 195, 203; `static/css/nav.css` 352, 361, 368, 375, 382; `baza.html` 102 | Curs 5, slide 6 (`message.tags` în template) | /magazin/contact |  |
+| 5.1.2 | Stil CSS propriu pentru fiecare tip | `electrocasnice/settings.py` 193, 201; `static/css/nav.css` 352, 361, 368, 375, 382; `baza.html` 102 | Curs 5, slide 6 (`message.tags` în template) | /magazin/contact |  |
 
 **Laboratorul 5, Task 2: filtrarea produselor**
 
@@ -400,7 +400,7 @@ Produsele comenzii sunt o relație M:N între Comanda și Produs: o comandă are
 | Nr | Cerința | Unde | Sursa din curs | Se vede la | Observații |
 |---|---|---|---|---|---|
 | 6.2.1 | Backup-ul, primul pas | `backup.bat` 23, 25; `date/backup.sql` | Curs 6, slide-urile 3-5 |  |  |
-| 6.2.2 | Modelele noi, resetarea bazei, migrările | `models.py` 431, 464, 480, 504, 531, 554, 577, 593; `electrocasnice/settings.py` 184 | Curs 6, slide-urile 6 și 36 | /admin/ |  |
+| 6.2.2 | Modelele noi, resetarea bazei, migrările | `models.py` 431, 464, 480, 504, 531, 554, 577, 593; `electrocasnice/settings.py` 182 | Curs 6, slide-urile 6 și 36 | /admin/ |  |
 | 6.2.3 | Formularul de înregistrare | `forms.py` 532, 542, 544, 549, 551, 568, 509, 520, 528; `validatori.py` 90, 62, 68; `views.py` 744, 750 | Curs 6, slide-urile 20-26 | /magazin/inregistrare |  |
 | 6.2.4 | Login și logout | `forms.py` 572, 575; `views.py` 775, 799, 815; `baza.html` 68, 73 | Curs 6, slide-urile 14-16 (checkbox-ul „rămâneți logat” e chiar exemplul de la curs), 17-18 (login, logout) și 44 (durata sesiunii) | /magazin/login |  |
 | 6.2.5 | Profilul, din sesiune; schimbarea parolei și a datelor | `views.py` 725, 741, 823, 835, 841, 851, 857; `forms.py` 596, 622, 629; `profil.html` 11 | Curs 6, slide-urile 27-31 (parola) și 42-43 (`request.session`) | /magazin/profil |  |
@@ -436,7 +436,7 @@ Zona de cod pusă în `try...except` e salvarea unui mesaj de contact în folder
 | 7.1.7 | A doua vizită pe același link: mesajul că e-mailul a fost deja confirmat | `views.py` 916, 922; `confirma_mail.html` 17; linkul din mail, deschis a doua oară | Lab 7 |  |  |
 | 7.1.8 | Login înainte de confirmarea e-mailului: mesaj de eroare | `forms.py` 572, 579, 584, 592 | Curs 6, slide-urile 12-15 (AuthenticationForm) | /magazin/login | peste curs: confirm_login_allowed e metoda prin care AuthenticationForm refuză un cont valid (ca la conturile inactive) |
 | 7.1.9 | Lângă eroare, butonul care retrimite mailul de confirmare | `views.py` 775, 811, 933, 939; `login.html` 30; `urls.py` 36 | Lab 7 | /magazin/login | peste curs: form.has_error(câmp, code=...) recunoaște o eroare după codul ei, ca butonul să apară doar la e-mailul neconfirmat |
-| 7.1.10 | cod_generat_la: linkul e valabil 24 de ore; după expirare, se poate cere un cod nou | `models.py` 431, 447; `electrocasnice/settings.py` 262; `views.py` 910, 912, 916, 924; `confirma_mail.html` 13; linkul din mail, după 24 de ore | Lab 7; datetime.timedelta |  |  |
+| 7.1.10 | cod_generat_la: linkul e valabil 24 de ore; după expirare, se poate cere un cod nou | `models.py` 431, 447; `electrocasnice/settings.py` 260; `views.py` 910, 912, 916, 924; `confirma_mail.html` 13; linkul din mail, după 24 de ore | Lab 7; datetime.timedelta |  |  |
 | 7.1.11 | Conturile create înainte de Lab 7 sunt marcate confirmate, ca să se poată loga | `migrations/0005_conturi_vechi_confirmate.py` 6, 7, 8, 14; migrarea 0005 | Curs 6, slide-ul 6 (migrări) |  | peste curs: RunPython execută funcția la migrare. apps.get_model folosește modelul așa cum exista la pasul respectiv al migrării · notă în Doc: nu e o cerință din fișă: fără ea, contul admin n-ar mai putea intra pe site după Task 1 |
 
 **Laboratorul 7, Task 2: vizualizări și oferte**
@@ -445,19 +445,19 @@ Zona de cod pusă în `try...except` e salvarea unui mesaj de contact în folder
 |---|---|---|---|---|---|
 | 7.2.1 | Tabelul vizualizări: utilizatorul (foreign key), produsul (foreign key) și data vizualizării | `models.py` 621, 625, 626, 627; `migrations/0006_vizualizari.py` 16 | Curs 3 (ForeignKey, auto_now_add) | /admin/magazin/vizualizare/ |  |
 | 7.2.2 | Vizualizarea se salvează doar pe pagina proprie a produsului | `views.py` 440, 449, 453 | Lab 7; Curs 6 (request.user.is_authenticated) | /magazin/produse/1 |  |
-| 7.2.3 | Doar ultimele N produse vizualizate de fiecare utilizator (un produs redeschis rămâne un singur rând); N în settings.py, importat de acolo | `electrocasnice/settings.py` 234; `views.py` 440, 452, 456 | Lab 7; Curs 4 (filter, delete) | /magazin/produse/1 |  |
+| 7.2.3 | Doar ultimele N produse vizualizate de fiecare utilizator (un produs redeschis rămâne un singur rând); N în settings.py, importat de acolo | `electrocasnice/settings.py` 232; `views.py` 440, 452, 456 | Lab 7; Curs 4 (filter, delete) | /magazin/produse/1 |  |
 | 7.2.4 | La o vizualizare nouă, peste N se șterge cea mai veche | `views.py` 440, 455, 457 | Curs 4 (order_by, first, delete) | /magazin/produse/1 |  |
 | 7.2.5 | Tabelul de oferte: nume, data_creare, data_expirare și încă 2 câmpuri (procentul și codul) | `models.py` 638, 642, 643, 644, 646, 647, 649; `admin.py` 339, 343 | Curs 3 (modele); decizia 0002 (tabel separat de Promotie) | /admin/magazin/oferta/ | peste curs: filter_horizontal afișează în admin două liste cu căutare pentru categoriile unei oferte · notă în Doc: tabelul se numește Oferta, separat de Promotie din Lab 3, care e în diagrama acceptată |
-| 7.2.6 | O ofertă e valabilă pentru mai multe categorii; minim 2 template-uri de mail text, cu subiectul, data expirării și alte date | `electrocasnice/settings.py` 238; `emailuri/oferta_frigidere.txt` 1, 9; `emailuri/oferta_masini_de_spalat_rufe.txt` 8; `emailuri/oferta_cuptoare.txt` 7; templates/magazin/emailuri/oferta_*.txt | Curs 7, slide-urile 14 și 23 (render_to_string, text simplu) |  |  |
+| 7.2.6 | O ofertă e valabilă pentru mai multe categorii; minim 2 template-uri de mail text, cu subiectul, data expirării și alte date | `electrocasnice/settings.py` 236; `emailuri/oferta_frigidere.txt` 1, 9; `emailuri/oferta_masini_de_spalat_rufe.txt` 8; `emailuri/oferta_cuptoare.txt` 7; templates/magazin/emailuri/oferta_*.txt | Curs 7, slide-urile 14 și 23 (render_to_string, text simplu) |  |  |
 | 7.2.7 | Pagina /promotii: subiect, mesaj, nume, timp, categoriile ca alegere multiplă (doar cele cu template, implicit toate) și câmpurile procent și cod | `forms.py` 636, 639, 641, 642, 644, 648, 655, 658, 663, 665; `views.py` 959, 962; `promotii.html` 9 | Curs 5 (formulare); Curs 8, slide-ul 19 (apartenența la grup) | /magazin/promotii | peste curs: ModelMultipleChoiceField cu CheckboxSelectMultiple: alegerea multiplă din tabelul de categorii |
-| 7.2.8 | La submit, oferta se salvează și, pe fiecare categorie, se aleg utilizatorii care au văzut minim K produse diferite (K < N) | `electrocasnice/settings.py` 235; `views.py` 948, 950, 954, 959, 969, 971, 975 | Lab 7; Curs 4 (filter pe relații, values, count) | /magazin/promotii | peste curs: distinct() numără fiecare produs o singură dată după ce order_by() scoate sortarea implicită după dată. timezone.localdate() dă data de azi în fusul orar al site-ului. oferta.categorii.set() salvează lista categoriilor alese |
+| 7.2.8 | La submit, oferta se salvează și, pe fiecare categorie, se aleg utilizatorii care au văzut minim K produse diferite (K < N) | `electrocasnice/settings.py` 233; `views.py` 948, 950, 954, 959, 969, 971, 975 | Lab 7; Curs 4 (filter pe relații, values, count) | /magazin/promotii | peste curs: distinct() numără fiecare produs o singură dată după ce order_by() scoate sortarea implicită după dată. timezone.localdate() dă data de azi în fusul orar al site-ului. oferta.categorii.set() salvează lista categoriilor alese |
 | 7.2.9 | Utilizatorii grupați pe categorii; toate mailurile trimise printr-un singur send_mass_mail() | `views.py` 959, 980, 990, 992 | Curs 7, slide-urile 21-23 (send_mass_mail) | /magazin/promotii |  |
 
 **Laboratorul 7, Task 3: securitate**
 
 | Nr | Cerința | Unde | Sursa din curs | Se vede la | Observații |
 |---|---|---|---|---|---|
-| 7.3.1 | mail_admins(), minim 2 administratori în settings.py, mailuri în text și HTML, subiectul într-un h1 roșu | `electrocasnice/settings.py` 245, 246, 247, 250, 252; `securitate.py` 22, 27; `emailuri/admini.html` 5; settings.py; mailurile din emailuri/ | Curs 7, slide-urile 24-27 (mail_admins, ADMINS, SERVER_EMAIL) |  |  |
+| 7.3.1 | mail_admins(), minim 2 administratori în settings.py, mailuri în text și HTML, subiectul într-un h1 roșu | `electrocasnice/settings.py` 243, 244, 245, 248, 250; `securitate.py` 22, 27; `emailuri/admini.html` 5; settings.py; mailurile din emailuri/ | Curs 7, slide-urile 24-27 (mail_admins, ADMINS, SERVER_EMAIL) |  |  |
 | 7.3.2 | K1 logări eșuate în mai puțin de MIN minute: mail „Logari suspecte” la administratori, cu username-ul și IP-ul | `securitate.py` 62, 69, 72; `views.py` 775, 804, 807 | Curs 7, slide-urile 24-27 (mail_admins) | /magazin/login | peste curs: form.has_error cu codul invalid_login numără doar autentificările eșuate (vezi și 7.1.9) |
 | 7.3.3 | În același timp, utilizatorul primește un mail să își schimbe parola | `securitate.py` 62, 78; `emailuri/schimba_parola.txt` 4 | Curs 7, slide-urile 6-10 (send_mail) | /magazin/login |  |
 | 7.3.4 | Încercările eșuate se detectează și după repornirea serverului: stau în baza de date | `models.py` 663, 667, 668, 669; `securitate.py` 62, 65 | Curs 3 (modele) | /admin/magazin/incercarelogin/ | peste curs: GenericIPAddressField: câmpul care acceptă doar o adresă IPv4 sau IPv6 validă |
@@ -465,7 +465,7 @@ Zona de cod pusă în `try...except` e salvarea unui mesaj de contact în folder
 | 7.3.6 | Deblocarea la cererea utilizatorului: butonul din mesajul de lângă formular trimite un mail cu link de confirmare | `login.html` 16; `views.py` 1004, 1010; `securitate.py` 113, 115, 117; `urls.py` 38, 44 | Curs 7, slide-urile 6-10 (send_mail cu html_message) | /magazin/login |  |
 | 7.3.7 | Contul suspendat: mesaj clar cu data și ora deblocării automate și opțiunea de deblocare prin mail; în mail, linkul „cere deblocare” | `login.html` 11; `securitate.py` 62, 94; `emailuri/suspendare.html` 8 | Curs 7, slide-urile 6-10 (send_mail cu html_message) | /magazin/login |  |
 | 7.3.8 | Linkul de deblocare e de unică folosință și expiră și odată cu deblocarea automată (după T) | `models.py` 431, 453; `views.py` 1016, 1018, 1019, 1023; `securitate.py` 104, 108; linkul din mailul de deblocare | Lab 7 |  |  |
-| 7.3.9 | K1, K2, MIN și T în settings.py, preluate de acolo | `electrocasnice/settings.py` 256, 257, 258, 259; settings.py | Lab 7 |  |  |
+| 7.3.9 | K1, K2, MIN și T în settings.py, preluate de acolo | `electrocasnice/settings.py` 254, 255, 256, 257; settings.py | Lab 7 |  |  |
 | 7.3.10 | Un login reușit resetează încercările eșuate | `securitate.py` 57, 59; `views.py` 775, 796 | Lab 7 | /magazin/login |  |
 | 7.3.11 | Încercările prea vechi se șterg la următoarea încercare de login a aceluiași utilizator | `securitate.py` 41, 45; `views.py` 775, 781 | Curs 4 (filter cu __lt, delete) | /magazin/login |  |
 | 7.3.12 | Înregistrarea cu username-ul admin: refuzată cu mesaj în formular și mail „cineva incearca sa ne preia site-ul” cu e-mailul folosit | `forms.py` 532, 560, 564, 565; `views.py` 744, 763, 766 | Curs 5, slide 16 (clean_<camp>); Curs 7, slide 27 | /magazin/inregistrare | peste curs: form.has_error("username", code="admin") recunoaște eroarea după cod, ca mailul să plece doar pentru username-ul admin |
@@ -475,11 +475,11 @@ Zona de cod pusă în `try...except` e salvarea unui mesaj de contact în folder
 
 | Nr | Cerința | Unde | Sursa din curs | Se vede la | Observații |
 |---|---|---|---|---|---|
-| 7.4.1 | Sistem de logging cu formatele verbose și simple din curs | `electrocasnice/settings.py` 298, 302, 306, 307; settings.py | Curs 7, slide-urile 29-31 (LOGGING, formatters) |  |  |
-| 7.4.2 | Toate cele 5 niveluri: DEBUG, INFO, WARNING, ERROR, CRITICAL | `electrocasnice/settings.py` 276, 298, 319, 321; `views.py` 53; settings.py, views.py | Curs 7, slide-urile 32 și 35 |  |  |
-| 7.4.3 | WARNING, ERROR și CRITICAL în consolă, în formatul simple | `electrocasnice/settings.py` 314; fereastra neagră a serverului | Curs 7, slide-urile 30-31 (StreamHandler) |  |  |
-| 7.4.4 | Câte un fișier pentru fiecare nivel (debug.log ... critical.log), în formatul verbose | `electrocasnice/settings.py` 279, 285, 286, 288, 293, 294; `.gitignore` 28; folderul loguri/ (nu intră în git) | Curs 7, slide-urile 30 și 33 (FileHandler) |  | peste curs: filtrul CallbackFilter păstrează în fiecare fișier doar nivelul lui; fără el, debug.log ar primi toate nivelurile |
-| 7.4.5 | Formatul verbose afișează și funcția, linia și id-ul procesului | `electrocasnice/settings.py` 303; loguri/*.log | Curs 7, slide-ul 31 (atributele LogRecord) |  |  |
+| 7.4.1 | Sistem de logging cu formatele verbose și simple din curs | `electrocasnice/settings.py` 296, 300, 304, 305; settings.py | Curs 7, slide-urile 29-31 (LOGGING, formatters) |  |  |
+| 7.4.2 | Toate cele 5 niveluri: DEBUG, INFO, WARNING, ERROR, CRITICAL | `electrocasnice/settings.py` 274, 296, 317, 319; `views.py` 53; settings.py, views.py | Curs 7, slide-urile 32 și 35 |  |  |
+| 7.4.3 | WARNING, ERROR și CRITICAL în consolă, în formatul simple | `electrocasnice/settings.py` 312; fereastra neagră a serverului | Curs 7, slide-urile 30-31 (StreamHandler) |  |  |
+| 7.4.4 | Câte un fișier pentru fiecare nivel (debug.log ... critical.log), în formatul verbose | `electrocasnice/settings.py` 277, 283, 284, 286, 291, 292; `.gitignore` 28; folderul loguri/ (nu intră în git) | Curs 7, slide-urile 30 și 33 (FileHandler) |  | peste curs: filtrul CallbackFilter păstrează în fiecare fișier doar nivelul lui; fără el, debug.log ar primi toate nivelurile |
+| 7.4.5 | Formatul verbose afișează și funcția, linia și id-ul procesului | `electrocasnice/settings.py` 301; loguri/*.log | Curs 7, slide-ul 31 (atributele LogRecord) |  |  |
 | 7.4.6 | DEBUG în 2 locuri: filtrele primite și produsele rămase; un cod de confirmare nou (fără codul în sine) | `views.py` 381, 882 | Curs 7, slide-ul 35 | /magazin/produse?pret_min=10 |  |
 | 7.4.7 | INFO în 2 locuri: un cont nou; un login reușit | `views.py` 752, 802, 993 | Curs 7, slide-urile 28 și 35 | /magazin/login |  |
 | 7.4.8 | WARNING în 2 locuri: un login eșuat; o pagină de produs sau categorie inexistentă | `views.py` 343, 806 | Curs 7, slide-urile 28 și 35 | /magazin/login |  |
@@ -506,7 +506,7 @@ Grupul `Moderatori` e creat prin program (migrarea `0013_grup_moderatori`), cu p
 | 8.1.2 | „Salut [username]” pentru un utilizator logat, „Salut preastimate anonim” altfel, decis în template | `403.html` 7 | Curs 6 (user.is_authenticated în template) | /magazin/interzis |  |
 | 8.1.3 | Variabila titlu într-un h1; dacă e vidă, „Eroare 403” | `403.html` 8 | Curs 2 (if în template) | /magazin/interzis |  |
 | 8.1.4 | Variabila mesaj_personalizat, după motivul erorii 403 | `403.html` 10; `views.py` 1046, 1048 | Lab 8 | /magazin/interzis |  |
-| 8.1.5 | N_MAX_403 în settings.py, mai mare strict ca 1 | `electrocasnice/settings.py` 267; settings.py | Lab 8 |  |  |
+| 8.1.5 | N_MAX_403 în settings.py, mai mare strict ca 1 | `electrocasnice/settings.py` 265; settings.py | Lab 8 |  |  |
 | 8.1.6 | Numărul de accesări ale paginii 403 din sesiunea curentă; peste N_MAX_403, un avertisment roșu | `views.py` 1031, 1034; `403.html` 12; `static/css/nav.css` 530 | Curs 6 (request.session) | /magazin/interzis |  |
 | 8.1.7 | Calea /interzis duce direct la pagina 403 | `urls.py` 40; `views.py` 1046 | Lab 8 | /magazin/interzis |  |
 
@@ -518,7 +518,7 @@ Grupul `Moderatori` e creat prin program (migrarea `0013_grup_moderatori`), cu p
 | 8.2.2 | Grupul „Administratori_produse” cu toate drepturile pe produse și un utilizator cu parolă cunoscută în el | `migrations/0010_grupuri_lab8.py` 11, 15, 16, 17, 19, 23, 24, 34, 42, 8, 57 | Curs 8, slide-urile 16-17 (Group, permissions.add, groups.add); Curs 6, slide-ul 6 (migrări) | /admin/auth/group/ | peste curs: RunPython și apps.get_model aplică migrarea de date pe modelele istorice (vezi 7.1.11). Setăm temporar models_module ca create_permissions să creeze permisiunile înainte de atribuirea lor grupurilor. make_password salvează parola de demonstrație sub formă de hash |
 | 8.2.3 | /produse/adauga fără drept: HttpResponseForbidden cu pagina 403, „Eroare adaugare produse” și „Nu ai voie să adaugi electrocasnice” | `views.py` 696, 699, 700 | Curs 8, slide-urile 10 (has_perm) și 26-27 (HttpResponseForbidden) | /magazin/produse/adauga |  |
 | 8.2.4 | Grupul „Administratori_site” cu toate drepturile. Doar membrii lui pot deschide /log, detaliile accesărilor și /info | `migrations/0010_grupuri_lab8.py` 26, 27; `views.py` 1054, 1057, 165, 167, 212, 214, 288, 290, 637, 641 | Curs 8, slide-urile 16 și 19 (groups.filter(name=...).exists()) | /magazin/log | notă în Doc: superuserii existenți (admin) sunt puși în Administratori_site de aceeași migrare, ca să poată deschide /log și /info |
-| 8.2.5 | În meniu, linkurile spre /info, /log și adăugarea produselor apar doar celor care au dreptul | `baza.html` 37, 84; `ctx_processors.py` 21; `electrocasnice/settings.py` 88 | Curs 8 (has_perm); Curs 2 (context processors, if în template) | /magazin/ |  |
+| 8.2.5 | În meniu, linkurile spre /info, /log și adăugarea produselor apar doar celor care au dreptul | `baza.html` 37, 84; `ctx_processors.py` 21; `electrocasnice/settings.py` 86 | Curs 8 (has_perm); Curs 2 (context processors, if în template) | /magazin/ |  |
 
 **Laboratorul 8, Task 3: oferta**
 

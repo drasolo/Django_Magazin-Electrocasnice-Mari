@@ -131,7 +131,7 @@ class Command(BaseCommand):
 
         # Doar categoriile care au deja produse. Așa categoria de test fără produse
         # (cerută de laboratorul 4 pentru meniu) rămâne goală.
-        categorii = list(Categorie.objects.filter(produse__isnull=False).distinct())
+        categorii = list(Categorie.objects.filter(produse__isnull=False).distinct())  # BP python manage.py genereaza_produse --numar 5: options['numar']=5; F10 → categorii cu produse
         branduri = list(Brand.objects.all())
         if not categorii or not branduri:
             raise CommandError("Adaugă întâi din admin branduri și câteva produse, ca să existe categorii cu produse.")
@@ -144,7 +144,7 @@ class Command(BaseCommand):
             # Aceleași verificări ca în formularul din admin. data_adaugare (auto_now_add)
             # nu e editabil, deci full_clean îl sare și îl completăm noi mai jos.
             try:
-                produs.full_clean()
+                produs.full_clean()  # BP python manage.py genereaza_produse: produs=Produs nesalvat (id=None); greșeală → ValidationError
             except ValidationError as e:
                 raise CommandError(f"Produsul generat {produs.cod_model} nu e valid: {e.messages}")
             produs.data_adaugare = acum - timedelta(days=random.randint(0, 120), minutes=random.randint(0, 1439))

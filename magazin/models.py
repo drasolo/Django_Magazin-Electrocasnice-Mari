@@ -257,7 +257,7 @@ class Produs(models.Model):
 
     def stoc_limitat(self):
         """True dacă stocul a scăzut sub STOC_MIN din settings.py."""
-        return self.stoc < settings.STOC_MIN
+        return self.stoc < settings.STOC_MIN  # BP admin, lista Produse (coloana Stoc): self.stoc vs settings.STOC_MIN=5; True → „(limitat)”
 
 
 class Promotie(models.Model):

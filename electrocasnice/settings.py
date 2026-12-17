@@ -34,13 +34,11 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY", "django-insecure-opmf@)!^fp^^2yo7o)1hbqez%#6uo2eo7y7(m+6c)z)2^n76&-"
 )
 
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 ALLOWED_HOSTS = []
 
 
-# Application definition
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -49,8 +47,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # ArrayField (Produs.taguri), specific PostgreSQL
     "django.contrib.postgres",
+    "django.contrib.sitemaps",
     "magazin.apps.MagazinConfig",
 ]
 

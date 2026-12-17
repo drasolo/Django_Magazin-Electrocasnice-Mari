@@ -15,7 +15,7 @@ def categorii_meniu(request):
     (related_name="produse"), iar distinct() scoate categoria repetată pentru fiecare produs al ei.
     QuerySet-ul e leneș: interogarea rulează doar în paginile care îl folosesc (baza.html).
     """
-    return {"categorii_meniu": Categorie.objects.filter(produse__isnull=False).distinct()}
+    return {"categorii_meniu": Categorie.objects.filter(produse__isnull=False).distinct()}  # BP orice pagină /magazin/: QuerySet leneș de Categorie cu produse; SQL-ul rulează abia în template
 
 
 def drepturi_meniu(request):
@@ -23,5 +23,5 @@ def drepturi_meniu(request):
     (Linkul de adăugare a produselor folosește direct perms.magazin.add_produs în template.)"""
     from .views import e_administrator_site
 
-    return {"administrator_site": e_administrator_site(request.user)}
+    return {"administrator_site": e_administrator_site(request.user)}  # BP orice pagină (și /admin/): request.user, AnonymousUser dacă nu ești logat; F11 → e_administrator_site
 
